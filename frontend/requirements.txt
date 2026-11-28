@@ -1,0 +1,19 @@
+# Direct npm dependencies and locked versions used by the frontend.
+# Install the project with npm install; package.json and package-lock.json
+# are the files consumed by npm.
+
+# Runtime dependencies
+@fontsource-variable/bodoni-moda@5.3.0
+lucide-react@1.82.0
+react@19.3.1
+react-dom@19.3.1
+react-router-dom@7.18.7
+
+# Development dependencies
+@types/node@26.6.11
+@types/react@19.3.3
+@types/react-dom@19.3.0
+@vitejs/plugin-react@6.3.0
+oxlint@1.95.0
+typescript@7.0.2
+vite@8.4.0

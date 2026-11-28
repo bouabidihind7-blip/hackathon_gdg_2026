@@ -9,6 +9,8 @@ MINDIX is a career-development learning platform. The repository keeps the inter
 
 The AI agents and RAG components are separate responsibilities. The backend will connect them through defined API and service contracts.
 
+The frontend dependency list and locked versions are documented in [`frontend/requirements.txt`](frontend/requirements.txt). npm installs from `frontend/package.json` and `frontend/package-lock.json`.
+
 ## Run the frontend
 
 ```powershell
