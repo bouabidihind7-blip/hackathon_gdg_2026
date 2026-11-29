@@ -305,6 +305,5 @@ ALL_DRIVE_TOOLS = [
     create_drive_folder,
     update_drive_file,
     move_drive_file,
-    share_drive_file,
-    trash_or_delete_drive_file,
+    share_drive_file
 ]
