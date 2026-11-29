@@ -40,6 +40,18 @@ def split_into_chunks(pages, chunk_size=CHUNK_SIZE, overlap=CHUNK_OVERLAP):
                 break
 
             # On recule de `overlap` caractères pour le chunk suivant (chevauchement)
-            start = max(end - overlap, start + 1)
+            new_start = max(end - overlap, start + 1)
+
+            # Si on tombe au milieu d'un mot, on se cale sur le début d'un mot
+            if new_start < end and text[new_start - 1] != " ":
+                next_space = text.find(" ", new_start, end)
+                if next_space != -1:
+                    new_start = next_space + 1          # on avance au mot suivant
+                else:
+                    prev_space = text.rfind(" ", start, new_start)
+                    if prev_space != -1:
+                        new_start = prev_space + 1      # sinon on recule au début du mot
+
+            start = new_start
 
     return chunks
