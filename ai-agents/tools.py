@@ -1,3 +1,4 @@
+import datetime
 import io
 import os
 from google.auth.transport.requests import Request
@@ -5,18 +6,25 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload
-from pypdf import PdfReader
 from langchain_core.tools import tool
+from pypdf import PdfReader
 
-# Niveau d'accès maximal sur Google Drive
-SCOPES = ['https://www.googleapis.com/auth/drive']
+# Niveau d'accès : Drive + Classroom (lecture) + Calendar (écriture)
+SCOPES = [
+    'https://www.googleapis.com/auth/drive',
+    'https://www.googleapis.com/auth/classroom.courses.readonly',
+    'https://www.googleapis.com/auth/classroom.coursework.me.readonly',
+    'https://www.googleapis.com/auth/calendar',
+]
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CREDENTIALS_PATH = os.path.join(BASE_DIR, 'credentials.json')
 TOKEN_PATH = os.path.join(BASE_DIR, 'token.json')
 WORKSPACE_DIR = os.path.join(BASE_DIR, 'Hackathon_ai')
 
-def get_drive_service():
-  """Initialise et retourne le service Google Drive v3 via OAuth 2.0."""
+
+def get_google_credentials():
+  """Initialise et retourne les identifiants OAuth 2.0 pour Drive, Classroom et Calendar."""
   creds = None
   if os.path.exists(TOKEN_PATH):
     creds = Credentials.from_authorized_user_file(TOKEN_PATH, SCOPES)
@@ -32,12 +40,14 @@ def get_drive_service():
     with open(TOKEN_PATH, 'w') as token:
       token.write(creds.to_json())
 
-  return build('drive', 'v3', credentials=creds)
+  return creds
 
 
-# Instance globale du service utilisée par les outils
-drive_service = get_drive_service()
-
+# Instances globales des services Google utilisées par les outils
+creds = get_google_credentials()
+drive_service = build('drive', 'v3', credentials=creds)
+classroom_service = build('classroom', 'v1', credentials=creds)
+calendar_service = build('calendar', 'v3', credentials=creds)
 
 
 
@@ -293,10 +303,117 @@ def share_drive_file(file_id: str, email: str, role: str = 'reader') -> str:
     )
   except Exception as e:
     return f'Erreur lors du partage : {str(e)}'
+ 
+# =====================================================================
+# 4. GOOGLE CLASSROOM & AGENDA (CALENDAR)
+# =====================================================================
 
 
+@tool
+def list_classroom_courses() -> list | str:
+  """Liste tous les cours actifs de l'étudiant sur Google Classroom."""
+  try:
+    results = classroom_service.courses().list(courseStates=['ACTIVE']).execute()
+    courses = results.get('courses', [])
+    if not courses:
+      return 'Aucun cours actif trouvé sur Google Classroom.'
+    return [
+        {'id': c['id'], 'name': c['name'], 'section': c.get('section', '')}
+        for c in courses
+    ]
+  except Exception as e:
+    return f'Erreur lors de la récupération des cours Classroom : {str(e)}'
 
-# Liste exportable directement pour la configuration de l'agent Gemini
+
+@tool
+def get_classroom_assignments(course_id: str) -> list | str:
+  """Récupère les devoirs, travaux et dates limites (deadlines) d'un cours Google Classroom.
+
+  Args:
+      course_id: L'identifiant (ID) du cours obtenu via list_classroom_courses.
+  """
+  try:
+    results = (
+        classroom_service.courses()
+        .courseWork()
+        .list(courseId=course_id)
+        .execute()
+    )
+    works = results.get('courseWork', [])
+    if not works:
+      return 'Aucun devoir trouvé pour ce cours.'
+
+    assignments = []
+    for w in works:
+      due = w.get('dueDate')
+      due_str = (
+          f"{due['year']}-{due['month']:02d}-{due['day']:02d}"
+          if due
+          else 'Pas de date limite'
+      )
+      assignments.append({
+          'id': w['id'],
+          'title': w['title'],
+          'description': w.get('description', 'Aucune description'),
+          'due_date': due_str,
+          'link': w.get('alternateLink', ''),
+      })
+    return assignments
+  except Exception as e:
+    return f'Erreur lors de la récupération des devoirs : {str(e)}'
+
+
+@tool
+def add_event_to_calendar(
+    title: str,
+    date_yyyy_mm_dd: str,
+    description: str = '',
+    start_hour: str = '09:00',
+    duration_hours: int = 1,
+) -> dict | str:
+  """Ajoute un événement ou une session de révision dans Google Agenda (Calendar).
+
+  Args:
+      title: Titre de l'événement (ex: 'Rendu TP Big Data' ou 'Révision SQL').
+      date_yyyy_mm_dd: Date au format AAAA-MM-JJ (ex: '2026-12-05').
+      description: Détails ou consignes du devoir.
+      start_hour: Heure de début au format HH:MM (défaut: '09:00').
+      duration_hours: Durée en heures (défaut: 1).
+  """
+  try:
+    start_dt = datetime.datetime.strptime(
+        f'{date_yyyy_mm_dd} {start_hour}', '%Y-%m-%d %H:%M'
+    )
+    end_dt = start_dt + datetime.timedelta(hours=duration_hours)
+
+    event = {
+        'summary': title,
+        'description': description,
+        'start': {
+            'dateTime': start_dt.isoformat(),
+            'timeZone': 'Africa/Casablanca',
+        },
+        'end': {
+            'dateTime': end_dt.isoformat(),
+            'timeZone': 'Africa/Casablanca',
+        },
+    }
+
+    created_event = (
+        calendar_service.events()
+        .insert(calendarId='primary', body=event)
+        .execute()
+    )
+    return {
+        'status': 'Événement ajouté avec succès',
+        'title': created_event.get('summary'),
+        'link': created_event.get('htmlLink'),
+    }
+  except Exception as e:
+    return f"Erreur lors de l'ajout à l'agenda : {str(e)}"
+
+
+# Liste exportable directement pour la configuration de l'agent
 ALL_DRIVE_TOOLS = [
     search_drive_files,
     read_drive_file,
@@ -305,5 +422,9 @@ ALL_DRIVE_TOOLS = [
     create_drive_folder,
     update_drive_file,
     move_drive_file,
-    share_drive_file
+    share_drive_file,
+    list_classroom_courses,
+    get_classroom_assignments,
+    add_event_to_calendar,
 ]
+

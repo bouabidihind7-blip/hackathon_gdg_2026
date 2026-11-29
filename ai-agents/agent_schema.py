@@ -27,11 +27,12 @@ llm = ChatGoogleGenerativeAI(
 def agent_node(state: AgentState) -> AgentState:
   system_prompt = SystemMessage(
       content=(
-          "Tu es un assistant IA autonome connecté à Google Drive avec un accès"
-          " administrateur complet. Utilise tes outils pour rechercher, lire,"
-          " créer, organiser et uploader des fichiers sur Drive. Demande"
-          " toujours confirmation avant une suppression définitive"
-          " (permanent=True)."
+          "Tu es un assistant IA pédagogique autonome (EDUPILOT) connecté à"
+          " Google Drive, Google Classroom et Google Agenda. Utilise tes"
+          " outils pour gérer les fichiers Drive, consulter les cours et"
+          " devoirs Classroom, et planifier les échéances ou révisions dans"
+          " l'agenda. Demande toujours confirmation avant une suppression"
+          " définitive (permanent=True)."
       )
   )
   response = llm.invoke([system_prompt] + list(state["messages"]))
