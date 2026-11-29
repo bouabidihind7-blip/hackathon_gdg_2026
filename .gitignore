@@ -33,3 +33,9 @@ venv/
 *.njsproj
 *.sln
 *.sw?
+
+
+#cles Drive et api 
+
+ai-agents/credentials.json
+ai-agents/token.json
