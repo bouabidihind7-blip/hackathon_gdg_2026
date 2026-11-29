@@ -8,9 +8,13 @@ CHUNK_OVERLAP = 100    # chevauchement entre deux morceaux consécutifs
 # --- Recherche ---
 TOP_K = 5              # nombre de passages renvoyés par la recherche
 
-# --- Embeddings (valeurs provisoires, à aligner avec l'équipe) ---
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "")
+# --- Embeddings (à confirmer avec l'équipe) ---
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-base")
 EMBEDDING_DIMENSION = int(os.getenv("EMBEDDING_DIMENSION", "768"))
 
-# --- Base de données ---
-DATABASE_URL = os.getenv("DATABASE_URL", "")
+# --- Base de données PostgreSQL ---
+DB_HOST = os.getenv("DB_HOST", "localhost")
+DB_PORT = int(os.getenv("DB_PORT", "5432"))
+DB_NAME = os.getenv("DB_NAME", "edupilot")
+DB_USER = os.getenv("DB_USER", "postgres")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "")
