@@ -294,26 +294,6 @@ def share_drive_file(file_id: str, email: str, role: str = 'reader') -> str:
   except Exception as e:
     return f'Erreur lors du partage : {str(e)}'
 
-@tool
-def trash_or_delete_drive_file(file_id: str, permanent: bool = False) -> str:
-  """Met un fichier à la corbeille ou le supprime définitivement.
-
-  Args:
-      file_id: L'ID du fichier à supprimer.
-      permanent: Si False (défaut), envoie à la corbeille. Si True, supprime
-        définitivement sans récupération possible.
-  """
-  try:
-    if permanent:
-      drive_service.files().delete(fileId=file_id).execute()
-      return f'Fichier {file_id} supprimé définitivement.'
-    else:
-      drive_service.files().update(
-          fileId=file_id, body={'trashed': True}
-      ).execute()
-      return f'Fichier {file_id} déplacé dans la corbeille.'
-  except Exception as e:
-    return f'Erreur lors de la suppression : {str(e)}'
 
 
 # Liste exportable directement pour la configuration de l'agent Gemini
