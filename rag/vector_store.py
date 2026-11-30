@@ -91,7 +91,7 @@ def search_similar(query_vector, top_k) :
                 )
             )
             
-            results = cursor.fetchcall()
+            results = cursor.fetchall()
             
         passages = []
         

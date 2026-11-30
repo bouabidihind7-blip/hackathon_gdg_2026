@@ -43,6 +43,9 @@ def embed_query(query) :
         un vecteur
     """
     
+    if not query or not query.strip():
+        raise ValueError("La question est vide")
+    
     prepared_query = "query: " + query
     
     vector = model.encode(prepared_query, normalize_embeddings = True)
