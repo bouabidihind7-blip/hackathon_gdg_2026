@@ -26,11 +26,11 @@ function ProfilePage() {
       <header className="profile-header">
         <div className="profile-brand-container">
           <BackButton className="profile-back-link" iconOnly />
-          <Link aria-label="MINDIX, tableau de bord" className="brand" to="/dashboard">
+          <Link aria-label="FocusFlow, accueil" className="brand" to="/">
             <span className="brand-mark">
               <BrainCircuit aria-hidden="true" size={22} strokeWidth={2.2} />
             </span>
-            <span className="brand-name">MINDIX</span>
+            <span className="brand-name">FocusFlow</span>
           </Link>
         </div>
       </header>
@@ -48,9 +48,11 @@ function ProfilePage() {
         <form className="profile-form" onSubmit={handleSubmit}>
           <section aria-labelledby="profile-account-title" className="profile-form-section">
             <div className="profile-section-heading">
-              <span className="profile-section-number">IDENTITÉ</span>
+              <span aria-hidden="true" className="profile-section-mark">
+                <BrainCircuit size={22} strokeWidth={1.9} />
+              </span>
               <div>
-                <h2 id="profile-account-title">Votre identité</h2>
+                <h2 id="profile-account-title">Mes informations</h2>
                 <p>Ces informations permettront à l’assistant de personnaliser ses échanges.</p>
               </div>
             </div>
@@ -115,9 +117,11 @@ function ProfilePage() {
 
           <section aria-labelledby="profile-goal-title" className="profile-form-section">
             <div className="profile-section-heading">
-              <span className="profile-section-number">DIRECTION</span>
+              <span aria-hidden="true" className="profile-section-mark">
+                <BrainCircuit size={22} strokeWidth={1.9} />
+              </span>
               <div>
-                <h2 id="profile-goal-title">Votre direction</h2>
+                <h2 id="profile-goal-title">Mon parcours</h2>
                 <p>Exprimez librement votre parcours, votre métier et votre objectif.</p>
               </div>
             </div>
@@ -175,7 +179,9 @@ function ProfilePage() {
 
           <section aria-labelledby="profile-skills-title" className="profile-form-section">
             <div className="profile-section-heading">
-              <span className="profile-section-number">COMPÉTENCES</span>
+              <span aria-hidden="true" className="profile-section-mark">
+                <BrainCircuit size={22} strokeWidth={1.9} />
+              </span>
               <div>
                 <h2 id="profile-skills-title">Ce que vous savez déjà faire</h2>
                 <p>
@@ -202,12 +208,13 @@ function ProfilePage() {
 
           <section aria-labelledby="profile-cognitive-title" className="profile-form-section">
             <div className="profile-section-heading">
-              <span className="profile-section-number">ADAPTATION</span>
+              <span aria-hidden="true" className="profile-section-mark">
+                <BrainCircuit size={22} strokeWidth={1.9} />
+              </span>
               <div>
-                <h2 id="profile-cognitive-title">Deux façons différentes d’être accompagné</h2>
+                <h2 id="profile-cognitive-title">Ma façon d’apprendre</h2>
                 <p>
-                  Parcourez uniquement la section qui correspond à vos besoins.
-                  Chaque profil produit une expérience adaptée.
+                  Vous pouvez remplir une ou plusieurs sections. Ces indications servent à adapter les explications et le rythme.
                 </p>
               </div>
             </div>
@@ -215,17 +222,29 @@ function ProfilePage() {
             <div className="profile-adaptation-grid">
               <article className="profile-adaptation-card profile-adaptation-tdah">
                 <div className="profile-adaptation-heading">
-                  <span className="profile-adaptation-tag">TDAH</span>
+                  <label className="profile-mode-toggle">
+                    <input
+                      checked={profile.cognitiveProfiles.includes('TDAH')}
+                      onChange={(event) => setProfile({
+                        ...profile,
+                        cognitiveProfiles: event.currentTarget.checked
+                          ? [...new Set([...profile.cognitiveProfiles, 'TDAH'])]
+                          : profile.cognitiveProfiles.filter((item) => item !== 'TDAH'),
+                      })}
+                      type="checkbox"
+                    />
+                    <span>TDAH · activer le mode</span>
+                  </label>
                   <div>
                     <h3>Une expérience guidée et fractionnée</h3>
                     <p>Pour réduire la surcharge et faciliter le passage à l’action.</p>
                   </div>
                 </div>
                 <ul className="profile-adaptation-list">
-                  <li>Objectifs courts et prioritaires</li>
-                  <li>Sessions courtes avec pauses</li>
-                  <li>Une prochaine action clairement indiquée</li>
-                  <li>Rappels et planification des tâches</li>
+                  <li>Un découpage de chaque tâche en blocs de 10 à 25 minutes</li>
+                  <li>Des pauses programmées entre les blocs de concentration</li>
+                  <li>Une prochaine action affichée clairement, sans liste interminable</li>
+                  <li>Un minuteur et une liste à cocher pour suivre l’avancement</li>
                 </ul>
                 <label className="profile-field">
                   <span>Comment souhaitez-vous être aidé·e avec le TDAH ?</span>
@@ -233,12 +252,9 @@ function ProfilePage() {
                     onChange={(event) => setProfile({
                       ...profile,
                       tdahNeeds: event.currentTarget.value,
-                      cognitiveProfiles: event.currentTarget.value.trim()
-                        ? [...new Set([...profile.cognitiveProfiles, 'TDAH'])]
-                        : profile.cognitiveProfiles.filter((item) => item !== 'TDAH'),
                     })}
                     placeholder="Ex. : commencer par une tâche simple, créer des rappels, éviter les consignes longues..."
-                    rows={6}
+                    rows={3}
                     value={profile.tdahNeeds}
                   />
                 </label>
@@ -246,17 +262,29 @@ function ProfilePage() {
 
               <article className="profile-adaptation-card profile-adaptation-dyslexia">
                 <div className="profile-adaptation-heading">
-                  <span className="profile-adaptation-tag">DYSLEXIE</span>
+                  <label className="profile-mode-toggle">
+                    <input
+                      checked={profile.cognitiveProfiles.includes('Dyslexie')}
+                      onChange={(event) => setProfile({
+                        ...profile,
+                        cognitiveProfiles: event.currentTarget.checked
+                          ? [...new Set([...profile.cognitiveProfiles, 'Dyslexie'])]
+                          : profile.cognitiveProfiles.filter((item) => item !== 'Dyslexie'),
+                      })}
+                      type="checkbox"
+                    />
+                    <span>Dyslexie · activer le mode</span>
+                  </label>
                   <div>
                     <h3>Une expérience claire et aérée</h3>
                     <p>Pour faciliter la lecture, la compréhension et la mémorisation.</p>
                   </div>
                 </div>
                 <ul className="profile-adaptation-list">
-                  <li>Phrases courtes et vocabulaire clarifié</li>
-                  <li>Mise en page aérée et lisible</li>
-                  <li>Synthèses visuelles et cartes mentales</li>
-                  <li>Lecture découpée en petits blocs</li>
+                  <li>Découpage en phrases séparées pour garder le fil de la lecture</li>
+                  <li>Espacement et taille de texte réglables selon le confort</li>
+                  <li>Lecture audio avec commandes démarrer, pause et arrêt</li>
+                  <li>Texte source conservé : aucune réécriture automatique</li>
                 </ul>
                 <label className="profile-field">
                   <span>Comment souhaitez-vous être aidé·e avec la dyslexie ?</span>
@@ -264,13 +292,50 @@ function ProfilePage() {
                     onChange={(event) => setProfile({
                       ...profile,
                       dyslexiaNeeds: event.currentTarget.value,
-                      cognitiveProfiles: event.currentTarget.value.trim()
-                        ? [...new Set([...profile.cognitiveProfiles, 'Dyslexie'])]
-                        : profile.cognitiveProfiles.filter((item) => item !== 'Dyslexie'),
                     })}
                     placeholder="Ex. : police adaptée, espacements plus grands, reformulations simples..."
-                    rows={6}
+                    rows={3}
                     value={profile.dyslexiaNeeds}
+                  />
+                </label>
+              </article>
+
+              <article className="profile-adaptation-card profile-adaptation-autism">
+                <div className="profile-adaptation-heading">
+                  <label className="profile-mode-toggle">
+                    <input
+                      checked={profile.cognitiveProfiles.includes('Autisme')}
+                      onChange={(event) => setProfile({
+                        ...profile,
+                        cognitiveProfiles: event.currentTarget.checked
+                          ? [...new Set([...profile.cognitiveProfiles, 'Autisme'])]
+                          : profile.cognitiveProfiles.filter((item) => item !== 'Autisme'),
+                      })}
+                      type="checkbox"
+                    />
+                    <span>Autisme · activer le mode</span>
+                  </label>
+                  <div>
+                    <h3>Un cadre clair et prévisible</h3>
+                    <p>Des consignes explicites, un rythme adapté et moins de surprises.</p>
+                  </div>
+                </div>
+                <ul className="profile-adaptation-list">
+                  <li>Consignes explicites, découpées en étapes numérotées</li>
+                  <li>Déroulé visible avant de commencer, avec changements annoncés</li>
+                  <li>Durée et pauses choisies à l’avance</li>
+                  <li>Liste de vérification pour préparer et terminer la séance</li>
+                </ul>
+                <label className="profile-field">
+                  <span>Qu’est-ce qui vous aide à apprendre ?</span>
+                  <textarea
+                    onChange={(event) => setProfile({
+                      ...profile,
+                      autismNeeds: event.currentTarget.value,
+                    })}
+                    placeholder="Ex. : consignes écrites, routine connue, environnement calme..."
+                    rows={3}
+                    value={profile.autismNeeds}
                   />
                 </label>
               </article>

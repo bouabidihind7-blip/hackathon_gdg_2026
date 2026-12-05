@@ -18,6 +18,7 @@ export const cognitiveProfiles = [
   'Standard',
   'Dyslexie',
   'TDAH',
+  'Autisme',
   'Apprentissage visuel',
 ] as const
 
@@ -53,6 +54,7 @@ export interface StudentProfile {
   cognitiveProfiles: string[]
   tdahNeeds: string
   dyslexiaNeeds: string
+  autismNeeds: string
   focusPeriod: string
   sessionDuration: string
   currentSkills: string[]
@@ -74,6 +76,7 @@ const defaultProfile: StudentProfile = {
   cognitiveProfiles: [],
   tdahNeeds: '',
   dyslexiaNeeds: '',
+  autismNeeds: '',
   focusPeriod: '',
   sessionDuration: '',
   currentSkills: [],
@@ -100,6 +103,7 @@ const isStudentProfile = (value: unknown): value is StudentProfile => {
     )
     && typeof profile.tdahNeeds === 'string'
     && typeof profile.dyslexiaNeeds === 'string'
+    && typeof profile.autismNeeds === 'string'
     && typeof profile.focusPeriod === 'string'
     && typeof profile.sessionDuration === 'string'
     && Array.isArray(profile.currentSkills)
@@ -114,7 +118,14 @@ export const getStudentProfile = (): StudentProfile => {
   if (savedProfile) {
     try {
       const parsedProfile: unknown = JSON.parse(savedProfile)
-      if (isStudentProfile(parsedProfile)) return parsedProfile
+      if (typeof parsedProfile === 'object' && parsedProfile !== null) {
+        const migratedProfile = {
+          ...defaultProfile,
+          ...parsedProfile,
+          autismNeeds: (parsedProfile as Record<string, unknown>).autismNeeds ?? '',
+        }
+        if (isStudentProfile(migratedProfile)) return migratedProfile
+      }
       console.error('Le profil MINDIX enregistré est invalide. Utilisation du profil de démonstration.')
     } catch (error) {
       console.error('Impossible de lire le profil MINDIX enregistré.', error)

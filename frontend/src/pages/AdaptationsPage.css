@@ -75,6 +75,30 @@
   line-height: 1.6;
 }
 
+.adaptation-mode-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 12px 15px;
+  border-left: 3px solid #65bbd9;
+  color: #52748a;
+  background: #eaf8fd;
+  font-size: 13px;
+}
+
+.adaptation-mode-summary a {
+  flex: 0 0 auto;
+  color: #347f9f;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.adaptation-mode-summary a:hover {
+  text-decoration: underline;
+}
+
 .adaptation-tool {
   margin-top: 20px;
   padding: clamp(20px, 3vw, 32px);
@@ -351,9 +375,44 @@
   border-radius: 0 9px 9px 0;
   color: #263f49;
   background: #f2f8f6;
-  font-size: 18px;
   letter-spacing: 0.035em;
-  line-height: 1.9;
+}
+
+.adapted-reading-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.adapted-reading-settings label {
+  display: grid;
+  gap: 5px;
+  color: #426d83;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.adapted-reading-settings select {
+  min-height: 38px;
+  padding: 6px 30px 6px 10px;
+  border: 1px solid #cfe5ec;
+  border-radius: 9px;
+  color: #355a70;
+  background: #fff;
+  font: inherit;
+}
+
+.routine-step label > span {
+  display: grid;
+  gap: 4px;
+}
+
+.routine-step small {
+  color: #4b93a5;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
 }
 
 .adapted-reading > small {
@@ -407,6 +466,11 @@
 }
 
 @media (max-width: 520px) {
+  .adaptation-mode-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .adaptation-form-row {
     grid-template-columns: 1fr;
   }

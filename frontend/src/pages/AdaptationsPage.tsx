@@ -6,6 +6,7 @@ import {
   Check,
   Clock3,
   LayoutDashboard,
+  ListChecks,
   Pause,
   Play,
   RotateCcw,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import BackButton from '../components/BackButton'
+import { getStudentProfile } from '../data/studentProfile'
 import './AdaptationsPage.css'
 
 interface PlanStep {
@@ -33,6 +35,10 @@ const splitIntoSentences = (text: string) => text
 
 function AdaptationsPage() {
   const location = useLocation()
+  const profile = getStudentProfile()
+  const activeModes = profile.cognitiveProfiles.filter((mode) => (
+    mode === 'TDAH' || mode === 'Dyslexie' || mode === 'Autisme'
+  ))
   const [task, setTask] = useState('')
   const [totalMinutes, setTotalMinutes] = useState(45)
   const [focusMinutes, setFocusMinutes] = useState(15)
@@ -43,6 +49,15 @@ function AdaptationsPage() {
   const [sourceText, setSourceText] = useState('')
   const [adaptedSentences, setAdaptedSentences] = useState<string[]>([])
   const [isSpeaking, setIsSpeaking] = useState(false)
+  const [readingFontSize, setReadingFontSize] = useState(18)
+  const [readingLineHeight, setReadingLineHeight] = useState(1.9)
+  const [routineGoal, setRoutineGoal] = useState('')
+  const [routine, setRoutine] = useState<Array<{ title: string; completed: boolean }>>([])
+
+  const showAllModes = activeModes.length === 0
+  const showTdah = showAllModes || activeModes.includes('TDAH') || location.hash === '#tdah-tool'
+  const showDyslexia = showAllModes || activeModes.includes('Dyslexie') || location.hash === '#dyslexia-tool'
+  const showAutism = showAllModes || activeModes.includes('Autisme') || location.hash === '#autism-tool'
 
   useEffect(() => {
     if (!timerRunning) return undefined
@@ -152,6 +167,19 @@ function AdaptationsPage() {
     setTimerFinished(false)
   }
 
+  const createRoutine = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const goal = routineGoal.trim()
+    if (!goal) return
+    setRoutine([
+      { title: `Préparer l’espace et le matériel pour : ${goal}`, completed: false },
+      { title: 'Relire l’objectif et les étapes prévues', completed: false },
+      { title: `Réaliser la première étape de « ${goal} »`, completed: false },
+      { title: 'Faire la pause prévue, puis reprendre à l’étape suivante', completed: false },
+      { title: 'Vérifier ce qui est terminé et noter la prochaine étape', completed: false },
+    ])
+  }
+
   const minutes = Math.floor(timerSeconds / 60).toString().padStart(2, '0')
   const seconds = (timerSeconds % 60).toString().padStart(2, '0')
   const completedSteps = plan.filter((step) => step.completed).length
@@ -161,7 +189,7 @@ function AdaptationsPage() {
       <aside className="adaptations-sidebar">
         <Link aria-label="MINDIX, accueil" className="brand assistant-brand" to="/">
           <span className="brand-mark"><BrainCircuit aria-hidden="true" size={22} /></span>
-          <span className="brand-name">MINDIX</span>
+          <span className="brand-name">FocusFlow</span>
         </Link>
         <nav aria-label="Navigation de l’espace" className="assistant-navigation">
           <Link to="/assistant"><BrainCircuit aria-hidden="true" size={18} /> Assistant IA</Link>
@@ -177,9 +205,14 @@ function AdaptationsPage() {
         <header className="adaptations-header">
           <span className="section-eyebrow">OUTILS D’APPRENTISSAGE</span>
           <h1>Des outils concrets, selon vos besoins.</h1>
-          <p>Choisissez un outil et utilisez-le directement. Vos textes restent dans votre navigateur.</p>
+          <p>Les outils affichés suivent les modes activés dans votre profil. Ils fonctionnent dans ce navigateur.</p>
+          <div className="adaptation-mode-summary">
+            <span>{showAllModes ? 'Aucun mode choisi : tous les outils sont disponibles.' : `Modes actifs : ${activeModes.join(' · ')}`}</span>
+            <Link to="/profile">Modifier mes modes</Link>
+          </div>
         </header>
 
+        {showTdah && (
         <section aria-labelledby="tdah-title" className="adaptation-tool adaptation-tdah-tool" id="tdah-tool">
           <div className="adaptation-tool-intro">
             <span className="adaptation-tool-icon"><BrainCircuit aria-hidden="true" /></span>
@@ -282,7 +315,9 @@ function AdaptationsPage() {
             </div>
           )}
         </section>
+        )}
 
+        {showDyslexia && (
         <section aria-labelledby="dyslexia-title" className="adaptation-tool adaptation-dyslexia-tool" id="dyslexia-tool">
           <div className="adaptation-tool-intro">
             <span className="adaptation-tool-icon"><ScanText aria-hidden="true" /></span>
@@ -323,15 +358,85 @@ function AdaptationsPage() {
                 <h3>Lecture adaptée</h3>
                 <span>{adaptedSentences.length} phrases</span>
               </div>
-              <div className="adapted-reading-content">
+              <div className="adapted-reading-settings">
+                <label>
+                  Taille du texte
+                  <select value={readingFontSize} onChange={(event) => setReadingFontSize(Number(event.currentTarget.value))}>
+                    <option value={16}>Petite</option>
+                    <option value={18}>Moyenne</option>
+                    <option value={21}>Grande</option>
+                  </select>
+                </label>
+                <label>
+                  Espacement des lignes
+                  <select value={readingLineHeight} onChange={(event) => setReadingLineHeight(Number(event.currentTarget.value))}>
+                    <option value={1.6}>Standard</option>
+                    <option value={1.9}>Aéré</option>
+                    <option value={2.2}>Très aéré</option>
+                  </select>
+                </label>
+              </div>
+              <div className="adapted-reading-content" style={{ fontSize: `${readingFontSize}px`, lineHeight: readingLineHeight }}>
                 {adaptedSentences.map((sentence, index) => (
-                  <p key={`${index}-${sentence}`}>{sentence}</p>
+                  <p key={`${index}-${sentence}`} style={{ fontSize: `${readingFontSize}px`, lineHeight: readingLineHeight }}>{sentence}</p>
                 ))}
               </div>
               <small>Le texte est mis en forme et découpé en phrases. Il n’est pas réécrit par une IA.</small>
             </div>
           )}
         </section>
+        )}
+
+        {showAutism && (
+          <section aria-labelledby="autism-title" className="adaptation-tool adaptation-autism-tool" id="autism-tool">
+            <div className="adaptation-tool-intro">
+              <span className="adaptation-tool-icon"><ListChecks aria-hidden="true" /></span>
+              <div>
+                <span className="adaptation-tool-kicker">AUTISME · ROUTINE ET REPÈRES</span>
+                <h2 id="autism-title">Préparer une séance prévisible</h2>
+                <p>Définissez un objectif : FocusFlow prépare une suite d’étapes stable, visible et cochable, avec la pause annoncée à l’avance.</p>
+              </div>
+            </div>
+            <form className="adaptation-task-form" onSubmit={createRoutine}>
+              <label>
+                <span>Quel est l’objectif de la séance ?</span>
+                <input
+                  onChange={(event) => setRoutineGoal(event.currentTarget.value)}
+                  placeholder="Ex. : préparer les exercices du chapitre 2"
+                  required
+                  value={routineGoal}
+                />
+              </label>
+              <button className="adaptation-primary-button" type="submit">
+                Préparer ma routine <ArrowRight aria-hidden="true" size={17} />
+              </button>
+            </form>
+            {routine.length > 0 && (
+              <div className="adaptation-plan" aria-live="polite">
+                <div className="adaptation-plan-heading">
+                  <h3>Votre déroulé, étape par étape</h3>
+                  <span>{routine.filter((step) => step.completed).length} / {routine.length} terminées</span>
+                </div>
+                <ol>
+                  {routine.map((step, index) => (
+                    <li className="routine-step" key={`${index}-${step.title}`}>
+                      <label>
+                        <input
+                          checked={step.completed}
+                          onChange={() => setRoutine((current) => current.map((item, itemIndex) => (
+                            itemIndex === index ? { ...item, completed: !item.completed } : item
+                          )))}
+                          type="checkbox"
+                        />
+                        <span><small>ÉTAPE {index + 1}</small>{step.title}</span>
+                      </label>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </section>
+        )}
 
         <p className="adaptation-privacy-note">
           <Check aria-hidden="true" size={15} /> Ces outils fonctionnent dans cette page. Aucun texte n’est envoyé à un service externe.
