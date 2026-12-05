@@ -1,0 +1,127 @@
+.autism-page-calm *,
+.autism-page-calm *::before,
+.autism-page-calm *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+.autism-page-spacious .adaptation-tool {
+  margin-top: 28px;
+  padding: clamp(24px, 4vw, 38px);
+}
+
+.autism-page-spacious .adaptation-tool-intro p,
+.autism-page-spacious .adaptation-reader-form textarea,
+.autism-page-spacious .autism-preference-options small {
+  line-height: 1.9;
+}
+
+.autism-preference-options {
+  display: grid;
+  gap: 12px;
+}
+
+.autism-preference-options > label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e2edf0;
+  border-radius: 12px;
+  color: #426d83;
+  background: #fbfdfe;
+  cursor: pointer;
+}
+
+.autism-preference-options input,
+.autism-checkbox-option input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin: 2px 0 0;
+  accent-color: #4e9bae;
+}
+
+.autism-preference-options span {
+  display: grid;
+  gap: 4px;
+}
+
+.autism-preference-options strong {
+  font-size: 14px;
+}
+
+.autism-preference-options small {
+  color: #668196;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.autism-routine-options {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.autism-routine-options > label:first-child {
+  min-width: 190px;
+  display: grid;
+  gap: 8px;
+  color: #426d83;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.autism-routine-options select {
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid #cfe5ec;
+  border-radius: 11px;
+  color: #355a70;
+  background: #fbfdfe;
+  font: inherit;
+}
+
+.autism-checkbox-option {
+  min-height: 48px;
+  display: flex !important;
+  align-items: center;
+  gap: 9px !important;
+  color: #426d83;
+  font-size: 14px;
+  font-weight: 600 !important;
+}
+
+.autism-current-step {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-left: 3px solid #62b1c9;
+  border-radius: 0 9px 9px 0;
+  color: #315f76;
+  background: #f1f9fb;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.autism-checklist-result li label {
+  align-items: flex-start;
+  line-height: 1.6;
+}
+
+.autism-checklist-result > small {
+  display: block;
+  margin-top: 10px;
+  color: #708890;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 520px) {
+  .autism-routine-options {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

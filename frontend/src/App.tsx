@@ -21,6 +21,7 @@ import PerformancePage from './pages/PerformancePage'
 import ProfilePage from './pages/ProfilePage'
 import AssistantPage from './pages/AssistantPage'
 import AdaptationsPage from './pages/AdaptationsPage'
+import AutismSupportPage from './pages/AutismSupportPage'
 import './App.css'
 
 const navigation = [
@@ -29,7 +30,7 @@ const navigation = [
   { label: 'Alertes', href: '/alerts', badge: 2 },
   { label: 'Tâches', href: '/tasks' },
   { label: 'Dyslexie', href: '/adaptations#dyslexia-tool' },
-  { label: 'Autisme', href: '/adaptations' },
+  { label: 'Autisme & neurodiversité', href: '/autisme' },
   { label: 'ADHD', href: '/adaptations#tdah-tool' },
 ]
 
@@ -349,6 +350,7 @@ function App() {
         <Route element={<AssistantPage />} path="/alerts" />
         <Route element={<AssistantPage />} path="/tasks" />
         <Route element={<AdaptationsPage />} path="/adaptations" />
+        <Route element={<AutismSupportPage />} path="/autisme" />
         <Route element={<Navigate replace to="/" />} path="*" />
       </Routes>
     </BrowserRouter>

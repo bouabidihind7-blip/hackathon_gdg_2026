@@ -5,6 +5,7 @@ import {
   BrainCircuit,
   Check,
   Clock3,
+  Heart,
   LayoutDashboard,
   ListChecks,
   Pause,
@@ -197,6 +198,7 @@ function AdaptationsPage() {
           <Link to="/alerts"><BellRing aria-hidden="true" size={18} /> Alertes</Link>
           <Link to="/tasks"><Clock3 aria-hidden="true" size={18} /> Tâches</Link>
           <Link className="is-active" to="/adaptations"><ScanText aria-hidden="true" size={18} /> Adaptations</Link>
+          <Link to="/autisme"><Heart aria-hidden="true" size={18} /> Autisme & neurodiversité</Link>
         </nav>
         <BackButton className="assistant-back" />
       </aside>
