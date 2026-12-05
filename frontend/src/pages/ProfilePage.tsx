@@ -16,9 +16,13 @@ function ProfilePage() {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setSubmitted(true)
-    if (!profile.firstName.trim() || !profile.lastName.trim()) return
+    if (
+      !profile.firstName.trim()
+      || !profile.lastName.trim()
+      || (!profile.fieldOfStudy.trim() && !profile.careerGoal.trim())
+    ) return
     saveStudentProfile(profile)
-    navigate('/dashboard')
+    navigate('/assessment')
   }
 
   return (
@@ -122,7 +126,7 @@ function ProfilePage() {
               </span>
               <div>
                 <h2 id="profile-goal-title">Mon parcours</h2>
-                <p>Exprimez librement votre parcours, votre métier et votre objectif.</p>
+                <p>Indiquez votre domaine ou le métier visé pour que l’agent prépare un test de compétences ciblé.</p>
               </div>
             </div>
 
@@ -141,6 +145,7 @@ function ProfilePage() {
               <label className="profile-field">
                 <span>Domaine d’études</span>
                 <input
+                  aria-invalid={submitted && !profile.fieldOfStudy.trim() && !profile.careerGoal.trim()}
                   onChange={(event) => setProfile({
                     ...profile,
                     fieldOfStudy: event.currentTarget.value,
@@ -154,6 +159,7 @@ function ProfilePage() {
             <label className="profile-field">
               <span>Métier envisagé</span>
               <input
+                aria-invalid={submitted && !profile.fieldOfStudy.trim() && !profile.careerGoal.trim()}
                 onChange={(event) => setProfile({
                   ...profile,
                   careerGoal: event.currentTarget.value,
@@ -212,9 +218,9 @@ function ProfilePage() {
                 <BrainCircuit size={22} strokeWidth={1.9} />
               </span>
               <div>
-                <h2 id="profile-cognitive-title">Ma façon d’apprendre</h2>
+                <h2 id="profile-cognitive-title">Modes d’accompagnement</h2>
                 <p>
-                  Vous pouvez remplir une ou plusieurs sections. Ces indications servent à adapter les explications et le rythme.
+                  Activez les modes qui vous concernent. FocusFlow applique des réglages de départ et propose des outils dédiés.
                 </p>
               </div>
             </div>
@@ -246,18 +252,6 @@ function ProfilePage() {
                   <li>Une prochaine action affichée clairement, sans liste interminable</li>
                   <li>Un minuteur et une liste à cocher pour suivre l’avancement</li>
                 </ul>
-                <label className="profile-field">
-                  <span>Comment souhaitez-vous être aidé·e avec le TDAH ?</span>
-                  <textarea
-                    onChange={(event) => setProfile({
-                      ...profile,
-                      tdahNeeds: event.currentTarget.value,
-                    })}
-                    placeholder="Ex. : commencer par une tâche simple, créer des rappels, éviter les consignes longues..."
-                    rows={3}
-                    value={profile.tdahNeeds}
-                  />
-                </label>
               </article>
 
               <article className="profile-adaptation-card profile-adaptation-dyslexia">
@@ -286,18 +280,6 @@ function ProfilePage() {
                   <li>Lecture audio avec commandes démarrer, pause et arrêt</li>
                   <li>Texte source conservé : aucune réécriture automatique</li>
                 </ul>
-                <label className="profile-field">
-                  <span>Comment souhaitez-vous être aidé·e avec la dyslexie ?</span>
-                  <textarea
-                    onChange={(event) => setProfile({
-                      ...profile,
-                      dyslexiaNeeds: event.currentTarget.value,
-                    })}
-                    placeholder="Ex. : police adaptée, espacements plus grands, reformulations simples..."
-                    rows={3}
-                    value={profile.dyslexiaNeeds}
-                  />
-                </label>
               </article>
 
               <article className="profile-adaptation-card profile-adaptation-autism">
@@ -326,18 +308,6 @@ function ProfilePage() {
                   <li>Durée et pauses choisies à l’avance</li>
                   <li>Liste de vérification pour préparer et terminer la séance</li>
                 </ul>
-                <label className="profile-field">
-                  <span>Qu’est-ce qui vous aide à apprendre ?</span>
-                  <textarea
-                    onChange={(event) => setProfile({
-                      ...profile,
-                      autismNeeds: event.currentTarget.value,
-                    })}
-                    placeholder="Ex. : consignes écrites, routine connue, environnement calme..."
-                    rows={3}
-                    value={profile.autismNeeds}
-                  />
-                </label>
               </article>
             </div>
           </section>
@@ -345,12 +315,17 @@ function ProfilePage() {
           <div className="profile-form-footer">
             <p>
               <Sparkles aria-hidden="true" size={15} />
-              Prototype : vos réponses sont enregistrées dans ce navigateur uniquement.
+              Pour générer le test, votre domaine, votre métier, votre niveau, vos compétences et vos modes sont transmis à l’agent IA. Votre nom, courriel et âge ne le sont pas.
             </p>
-            <button className="button button-primary profile-submit" type="submit">
-              Enregistrer mon profil
+            <div className="profile-submit-group">
+              {submitted && !profile.fieldOfStudy.trim() && !profile.careerGoal.trim() && (
+                <span className="profile-submit-error" role="alert">Renseignez un domaine d’études ou un métier pour générer votre test.</span>
+              )}
+              <button className="button button-primary profile-submit" type="submit">
+                Enregistrer et créer mon test
               <Check aria-hidden="true" size={17} />
-            </button>
+              </button>
+            </div>
           </div>
         </form>
       </main>

@@ -21,6 +21,7 @@ import PerformancePage from './pages/PerformancePage'
 import ProfilePage from './pages/ProfilePage'
 import AssistantPage from './pages/AssistantPage'
 import AdaptationsPage from './pages/AdaptationsPage'
+import AssessmentPage from './pages/AssessmentPage'
 import './App.css'
 
 const navigation = [
@@ -345,6 +346,7 @@ function App() {
         <Route element={<PerformancePage />} path="/dashboard" />
         <Route element={<Navigate replace to="/dashboard" />} path="/performance" />
         <Route element={<ProfilePage />} path="/profile" />
+        <Route element={<AssessmentPage />} path="/assessment" />
         <Route element={<AssistantPage />} path="/assistant" />
         <Route element={<AssistantPage />} path="/alerts" />
         <Route element={<AssistantPage />} path="/tasks" />
