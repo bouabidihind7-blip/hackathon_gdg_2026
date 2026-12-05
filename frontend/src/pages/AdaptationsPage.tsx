@@ -2,14 +2,16 @@ import { useEffect, useState, type FormEvent } from 'react'
 import {
   ArrowRight,
   BellRing,
+  BarChart3,
   BrainCircuit,
+  CalendarDays,
   Check,
   Clock3,
   LayoutDashboard,
-  ListChecks,
   Pause,
   Play,
   RotateCcw,
+  ListChecks,
   ScanText,
   Volume2,
   VolumeX,
@@ -17,6 +19,10 @@ import {
 import { Link, useLocation } from 'react-router-dom'
 import BackButton from '../components/BackButton'
 import { getStudentProfile } from '../data/studentProfile'
+import DyslexiaFontSettings from './adaptations/DyslexiaFontSettings'
+import DyslexiaReadingHighlight from './adaptations/DyslexiaReadingHighlight'
+import TdahBrainPause from './adaptations/TdahBrainPause'
+import TdahSessionsCounter from './adaptations/TdahSessionsCounter'
 import './AdaptationsPage.css'
 
 interface PlanStep {
@@ -37,7 +43,7 @@ function AdaptationsPage() {
   const location = useLocation()
   const profile = getStudentProfile()
   const activeModes = profile.cognitiveProfiles.filter((mode) => (
-    mode === 'TDAH' || mode === 'Dyslexie' || mode === 'Autisme'
+    mode === 'TDAH' || mode === 'Dyslexie'
   ))
   const [task, setTask] = useState('')
   const [totalMinutes, setTotalMinutes] = useState(45)
@@ -54,10 +60,15 @@ function AdaptationsPage() {
   const [routineGoal, setRoutineGoal] = useState('')
   const [routine, setRoutine] = useState<Array<{ title: string; completed: boolean }>>([])
 
-  const showAllModes = activeModes.length === 0
-  const showTdah = showAllModes || activeModes.includes('TDAH') || location.hash === '#tdah-tool'
-  const showDyslexia = showAllModes || activeModes.includes('Dyslexie') || location.hash === '#dyslexia-tool'
-  const showAutism = showAllModes || activeModes.includes('Autisme') || location.hash === '#autism-tool'
+  const adaptationMode = location.pathname.endsWith('/tdah')
+    ? 'tdah'
+    : location.pathname.endsWith('/dyslexie')
+      ? 'dyslexie'
+      : 'overview'
+  const showAllModes = adaptationMode === 'overview'
+  const showTdah = adaptationMode === 'tdah'
+  const showDyslexia = adaptationMode === 'dyslexie'
+  const showAutism = false
 
   useEffect(() => {
     if (!timerRunning) return undefined
@@ -196,7 +207,14 @@ function AdaptationsPage() {
           <Link to="/dashboard"><LayoutDashboard aria-hidden="true" size={18} /> Tableau de bord</Link>
           <Link to="/alerts"><BellRing aria-hidden="true" size={18} /> Alertes</Link>
           <Link to="/tasks"><Clock3 aria-hidden="true" size={18} /> Tâches</Link>
-          <Link className="is-active" to="/adaptations"><ScanText aria-hidden="true" size={18} /> Adaptations</Link>
+        </nav>
+        <nav aria-label="Profils d’adaptation" className="assistant-navigation adaptation-mode-navigation">
+          <Link className={adaptationMode === 'tdah' ? 'is-active' : ''} to="/adaptations/tdah">
+            <BrainCircuit aria-hidden="true" size={18} /> TDAH
+          </Link>
+          <Link className={adaptationMode === 'dyslexie' ? 'is-active' : ''} to="/adaptations/dyslexie">
+            <ScanText aria-hidden="true" size={18} /> Dyslexie
+          </Link>
         </nav>
         <BackButton className="assistant-back" />
       </aside>
@@ -212,6 +230,33 @@ function AdaptationsPage() {
           </div>
         </header>
 
+        {showAllModes && (
+          <section aria-labelledby="adaptation-overview-title" className="adaptation-tool adaptation-overview">
+            <div className="adaptation-tool-intro">
+              <span className="adaptation-tool-icon"><BrainCircuit aria-hidden="true" /></span>
+              <div>
+                <span className="adaptation-tool-kicker">ESPACES PERSONNALISÉS</span>
+                <h2 id="adaptation-overview-title">Choisissez votre espace d’apprentissage</h2>
+                <p>Chaque profil possède sa propre page et ses outils dédiés. Rien n’est mélangé.</p>
+              </div>
+            </div>
+            <div className="adaptation-overview-grid">
+              <Link className="adaptation-overview-card" to="/adaptations/tdah">
+                <BrainCircuit aria-hidden="true" size={22} />
+                <strong>TDAH</strong>
+                <span>Micro-tâches, pauses, minuteur et planification.</span>
+                <ArrowRight aria-hidden="true" size={16} />
+              </Link>
+              <Link className="adaptation-overview-card" to="/adaptations/dyslexie">
+                <ScanText aria-hidden="true" size={22} />
+                <strong>Dyslexie</strong>
+                <span>Texte aéré, taille réglable et lecture à voix haute.</span>
+                <ArrowRight aria-hidden="true" size={16} />
+              </Link>
+            </div>
+          </section>
+        )}
+
         {showTdah && (
         <section aria-labelledby="tdah-title" className="adaptation-tool adaptation-tdah-tool" id="tdah-tool">
           <div className="adaptation-tool-intro">
@@ -222,6 +267,15 @@ function AdaptationsPage() {
               <p>Créez un plan avec des pauses, puis cochez chaque étape à mesure que vous avancez.</p>
             </div>
           </div>
+
+          <div className="tdah-capabilities" aria-label="Fonctionnalités TDAH connectées à l’agent">
+            <article><BrainCircuit aria-hidden="true" size={18} /><span><strong>Micro-tâches</strong><small>Blocs de 25 min</small></span></article>
+            <article><CalendarDays aria-hidden="true" size={18} /><span><strong>Google Calendar</strong><small>Créneaux de révision</small></span></article>
+            <article><BarChart3 aria-hidden="true" size={18} /><span><strong>Charge cognitive</strong><small>Classroom + Agenda</small></span></article>
+          </div>
+
+          <TdahBrainPause />
+          <TdahSessionsCounter />
 
           <form className="adaptation-task-form" onSubmit={createPlan}>
             <label>
@@ -327,6 +381,9 @@ function AdaptationsPage() {
               <p>Collez un texte : il sera séparé en phrases faciles à suivre et pourra être lu à voix haute.</p>
             </div>
           </div>
+
+          <DyslexiaFontSettings />
+          <DyslexiaReadingHighlight />
 
           <form className="adaptation-reader-form" onSubmit={adaptText}>
             <label htmlFor="source-course-text">Texte de cours</label>

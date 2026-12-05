@@ -1,0 +1,5 @@
+.tdah-sessions-counter { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 16px; padding: 18px; border: 1px solid #dcecf2; border-radius: 14px; background: #fff; }
+.tdah-sessions-counter h3 { margin: 5px 0; color: var(--ink); font-family: var(--display); font-size: 22px; }
+.tdah-sessions-counter p { margin: 0; color: var(--muted); font-size: 12px; }
+.tdah-sessions-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+@media (max-width: 620px) { .tdah-sessions-counter { align-items: flex-start; flex-direction: column; } .tdah-sessions-actions { justify-content: flex-start; } }

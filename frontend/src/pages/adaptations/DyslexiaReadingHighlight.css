@@ -1,0 +1,9 @@
+.dyslexia-reading-highlight { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; margin-top: 16px; padding: 16px; border: 1px solid #dcecf2; border-radius: 12px; background: #f8fcfd; }
+.dyslexia-mini-tool-kicker { color: #4b93a5; font-size: 10px; font-weight: 800; letter-spacing: .09em; }
+.dyslexia-reading-highlight h3 { margin: 5px 0; color: var(--ink); font-family: var(--display); font-size: 20px; }
+.dyslexia-reading-highlight p { margin: 0; color: var(--muted); font-size: 12px; }
+.dyslexia-highlight-controls { display: flex; gap: 6px; }
+.dyslexia-highlight-controls button { min-width: 38px; padding: 0 8px; }
+.adapted-reading-content p.is-reading-highlight { border-left-color: #3f94b0; background: #dff4fb; box-shadow: 0 0 0 2px rgb(63 148 176 / 14%); }
+@media (max-width: 700px) { .dyslexia-reading-highlight { grid-template-columns: 1fr; } .dyslexia-highlight-controls { justify-content: flex-start; } }
+@media (prefers-reduced-motion: reduce) { .dyslexia-reading-highlight * { transition: none !important; } }

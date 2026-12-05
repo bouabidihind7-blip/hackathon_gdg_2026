@@ -1,0 +1,4 @@
+.dyslexia-font-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 16px 0; padding: 12px 14px; border: 1px solid #dcecf2; border-radius: 12px; background: #f8fcfd; }
+.dyslexia-font-settings label { color: #426d83; font-size: 12px; font-weight: 700; }
+.dyslexia-font-settings select { min-height: 38px; padding: 6px 30px 6px 10px; border: 1px solid #cfe5ec; border-radius: 9px; color: #355a70; background: #fff; font: inherit; }
+.dyslexia-font-settings span { color: #6c8995; font-size: 11px; }

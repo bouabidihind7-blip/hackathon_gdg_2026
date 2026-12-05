@@ -10,7 +10,6 @@ import {
   Clock3,
   Cpu,
   FileText,
-  GitBranch,
   Menu,
   ScanText,
   Sparkles,
@@ -29,9 +28,8 @@ const navigation = [
   { label: 'Tableau de bord', href: '/dashboard' },
   { label: 'Alertes', href: '/alerts', badge: 2 },
   { label: 'Tâches', href: '/tasks' },
-  { label: 'Dyslexie', href: '/adaptations#dyslexia-tool' },
-  { label: 'Autisme', href: '/adaptations' },
-  { label: 'ADHD', href: '/adaptations#tdah-tool' },
+  { label: 'Dyslexie', href: '/adaptations/dyslexie' },
+  { label: 'ADHD', href: '/adaptations/tdah' },
 ]
 
 const focusOrbitItems = [
@@ -40,7 +38,6 @@ const focusOrbitItems = [
   { name: 'Google Drive', icon: FileText },
   { name: 'Alertes J-15', icon: BellRing },
   { name: 'Dyslexie', icon: ScanText },
-  { name: 'Autisme', icon: GitBranch },
   { name: 'ADHD', icon: Clock3 },
 ]
 
@@ -165,7 +162,7 @@ function LandingPage() {
             <p className="hero-description">
               FocusFlow est un agent IA connecté à Google Agenda, Classroom et
               Drive qui anticipe vos semaines chargées 15 jours à l’avance et
-              adapte vos cours à votre profil cognitif (Dyslexie, Autisme, ADHD).
+              adapte vos cours à votre profil cognitif (Dyslexie et ADHD).
             </p>
             <div className="hero-actions">
               <Link className="button button-sky" to="/assistant">
@@ -273,7 +270,7 @@ function LandingPage() {
               </span>
             </Link>
 
-            <Link className="agent-feature-card agent-feature-link" to="/adaptations">
+            <Link className="agent-feature-card agent-feature-link" to="/adaptations/tdah">
               <span className="agent-feature-icon"><ScanText aria-hidden="true" /></span>
               <small>TDAH &amp; DYSLEXIE</small>
               <h3>Cours adaptés &amp; Mindmap</h3>
@@ -282,7 +279,7 @@ function LandingPage() {
                 mentale visuelle et étapes simples à suivre.
               </p>
               <span className="agent-feature-action">
-                Ouvrir les adaptations
+                Ouvrir les outils TDAH
               </span>
             </Link>
 
@@ -350,7 +347,9 @@ function App() {
         <Route element={<AssistantPage />} path="/assistant" />
         <Route element={<AssistantPage />} path="/alerts" />
         <Route element={<AssistantPage />} path="/tasks" />
-        <Route element={<AdaptationsPage />} path="/adaptations" />
+        <Route element={<Navigate replace to="/adaptations/tdah" />} path="/adaptations" />
+        <Route element={<AdaptationsPage />} path="/adaptations/tdah" />
+        <Route element={<AdaptationsPage />} path="/adaptations/dyslexie" />
         <Route element={<Navigate replace to="/" />} path="*" />
       </Routes>
     </BrowserRouter>
