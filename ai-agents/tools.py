@@ -2,6 +2,10 @@ import datetime
 import io
 import os
 import sys
+from zoneinfo import ZoneInfo
+
+import google_auth_httplib2
+import httplib2
 from google.auth.exceptions import RefreshError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -11,7 +15,7 @@ from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload
 from langchain_core.tools import tool
 from pypdf import PdfReader
 
-# Niveau d'accès : Drive + Classroom (lecture) + Calendar (écriture)
+# Niveau d'accès : Drive + Classroom (lecture) + Calendar (lecture/écriture)
 SCOPES = [
     'https://www.googleapis.com/auth/drive',
     'https://www.googleapis.com/auth/classroom.courses.readonly',
@@ -23,10 +27,11 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CREDENTIALS_PATH = os.path.join(BASE_DIR, 'credentials.json')
 TOKEN_PATH = os.path.join(BASE_DIR, 'token.json')
 WORKSPACE_DIR = os.path.join(BASE_DIR, 'Hackathon_ai')
+TIMEZONE = 'Africa/Casablanca'
 
 
-def get_google_credentials():
-  """Initialise et retourne les identifiants OAuth 2.0 pour Drive, Classroom et Calendar."""
+def get_google_credentials() -> Credentials:
+  """Initialise et rafraîchit les identifiants OAuth 2.0 pour Drive, Classroom et Calendar."""
   creds = None
   if os.path.exists(TOKEN_PATH):
     creds = Credentials.from_authorized_user_file(TOKEN_PATH, SCOPES)
@@ -47,18 +52,30 @@ def get_google_credentials():
           CREDENTIALS_PATH, SCOPES
       )
       creds = flow.run_local_server(port=0)
-    with open(TOKEN_PATH, 'w') as token:
+
+    with open(TOKEN_PATH, 'w', encoding='utf-8') as token:
       token.write(creds.to_json())
 
   return creds
 
 
-# Instances globales des services Google utilisées par les outils
-creds = get_google_credentials()
-drive_service = build('drive', 'v3', credentials=creds)
-classroom_service = build('classroom', 'v1', credentials=creds)
-calendar_service = build('calendar', 'v3', credentials=creds)
+def get_service(service_name: str, version: str):
+  """Crée une instance fraîche et thread-safe du service Google avec timeout de 30s."""
+  creds = get_google_credentials()
+  authorized_http = google_auth_httplib2.AuthorizedHttp(
+      creds, http=httplib2.Http(timeout=30)
+  )
+  return build(
+      service_name,
+      version,
+      http=authorized_http,
+      cache_discovery=False,
+  )
 
+
+# =====================================================================
+# 1. GOOGLE DRIVE : RECHERCHE ET LECTURE
+# =====================================================================
 
 
 @tool
@@ -71,9 +88,11 @@ def search_drive_files(query: str = '', max_results: int = 10) -> list | str:
       max_results: Nombre maximum de résultats à retourner (défaut: 10).
   """
   try:
+    drive_service = get_service('drive', 'v3')
     q_filter = 'trashed = false'
     if query:
-      q_filter = f"name contains '{query}' and trashed = false"
+      safe_query = query.replace('\\', '\\\\').replace("'", "\\'")
+      q_filter = f"name contains '{safe_query}' and trashed = false"
 
     results = (
         drive_service.files()
@@ -83,7 +102,7 @@ def search_drive_files(query: str = '', max_results: int = 10) -> list | str:
             orderBy='modifiedTime desc',
             fields='files(id, name, mimeType, modifiedTime, webViewLink)',
         )
-        .execute()
+        .execute(num_retries=3)
     )
     files = results.get('files', [])
     return (
@@ -92,7 +111,8 @@ def search_drive_files(query: str = '', max_results: int = 10) -> list | str:
         else f"Aucun fichier trouvé pour la recherche : '{query}'."
     )
   except Exception as e:
-    return f'Erreur lors de la recherche : {str(e)}'
+    return f'Erreur lors de la recherche Drive : {str(e)}'
+
 
 @tool
 def read_drive_file(file_id: str, mime_type: str) -> str:
@@ -104,9 +124,9 @@ def read_drive_file(file_id: str, mime_type: str) -> str:
         search_drive_files).
   """
   try:
+    drive_service = get_service('drive', 'v3')
     fh = io.BytesIO()
 
-    # Exportation pour les formats natifs Google Workspace
     if mime_type == 'application/vnd.google-apps.document':
       request = drive_service.files().export_media(
           fileId=file_id, mimeType='text/plain'
@@ -120,7 +140,6 @@ def read_drive_file(file_id: str, mime_type: str) -> str:
           fileId=file_id, mimeType='text/plain'
       )
     else:
-      # Téléchargement direct pour les fichiers standards (PDF, TXT, CSV, etc.)
       request = drive_service.files().get_media(fileId=file_id)
 
     downloader = MediaIoBaseDownload(fh, request)
@@ -130,7 +149,6 @@ def read_drive_file(file_id: str, mime_type: str) -> str:
 
     fh.seek(0)
 
-    # Extraction spécifique pour les PDF
     if mime_type == 'application/pdf':
       reader = PdfReader(fh)
       text = '\n'.join(page.extract_text() or '' for page in reader.pages)
@@ -149,6 +167,7 @@ def read_drive_file(file_id: str, mime_type: str) -> str:
 # 2. GÉNÉRATION ET UPLOAD
 # =====================================================================
 
+
 @tool
 def generate_local_file(filename: str, content: str) -> str:
   """Crée un fichier texte localement (Markdown, TXT, CSV, JSON, code) avant de l'uploader.
@@ -160,18 +179,20 @@ def generate_local_file(filename: str, content: str) -> str:
   """
   try:
     os.makedirs(WORKSPACE_DIR, exist_ok=True)
-    filepath = os.path.join(WORKSPACE_DIR, filename)
+    safe_filename = os.path.basename(filename)
+    filepath = os.path.join(WORKSPACE_DIR, safe_filename)
     with open(filepath, 'w', encoding='utf-8') as f:
       f.write(content)
     return filepath
   except Exception as e:
     return f'Erreur lors de la création locale de {filename} : {str(e)}'
 
+
 @tool
 def upload_to_drive(
     filepath: str,
     drive_filename: str,
-    folder_id: str = None,
+    folder_id: str | None = None,
     convert_to_google_doc: bool = False,
 ) -> dict | str:
   """Envoie un fichier local vers Google Drive.
@@ -187,7 +208,8 @@ def upload_to_drive(
     if not os.path.exists(filepath):
       return f"Erreur : le fichier local '{filepath}' n'existe pas."
 
-    file_metadata = {'name': drive_filename}
+    drive_service = get_service('drive', 'v3')
+    file_metadata: dict = {'name': drive_filename}
     if folder_id:
       file_metadata['parents'] = [folder_id]
     if convert_to_google_doc:
@@ -199,7 +221,7 @@ def upload_to_drive(
         .create(
             body=file_metadata, media_body=media, fields='id, name, webViewLink'
         )
-        .execute()
+        .execute(num_retries=3)
     )
     return uploaded
   except Exception as e:
@@ -207,12 +229,13 @@ def upload_to_drive(
 
 
 # =====================================================================
-# 3. GESTION ET ADMINISTRATION (ACCÈS MAXIMAL)
+# 3. GESTION ET ADMINISTRATION DRIVE
 # =====================================================================
+
 
 @tool
 def create_drive_folder(
-    folder_name: str, parent_folder_id: str = None
+    folder_name: str, parent_folder_id: str | None = None
 ) -> dict | str:
   """Crée un nouveau dossier sur Google Drive.
 
@@ -221,7 +244,8 @@ def create_drive_folder(
       parent_folder_id: Optionnel. L'ID du dossier parent.
   """
   try:
-    metadata = {
+    drive_service = get_service('drive', 'v3')
+    metadata: dict = {
         'name': folder_name,
         'mimeType': 'application/vnd.google-apps.folder',
     }
@@ -231,15 +255,18 @@ def create_drive_folder(
     folder = (
         drive_service.files()
         .create(body=metadata, fields='id, name, webViewLink')
-        .execute()
+        .execute(num_retries=3)
     )
     return folder
   except Exception as e:
     return f'Erreur lors de la création du dossier : {str(e)}'
 
+
 @tool
 def update_drive_file(
-    file_id: str, new_filepath: str = None, new_name: str = None
+    file_id: str,
+    new_filepath: str | None = None,
+    new_name: str | None = None,
 ) -> dict | str:
   """Met à jour le contenu et/ou le nom d'un fichier existant sur Google Drive.
 
@@ -250,8 +277,11 @@ def update_drive_file(
       new_name: Optionnel. Nouveau nom à donner au fichier.
   """
   try:
+    drive_service = get_service('drive', 'v3')
     body = {'name': new_name} if new_name else {}
-    media = MediaFileUpload(new_filepath, resumable=True) if new_filepath else None
+    media = (
+        MediaFileUpload(new_filepath, resumable=True) if new_filepath else None
+    )
 
     updated = (
         drive_service.files()
@@ -261,11 +291,12 @@ def update_drive_file(
             media_body=media,
             fields='id, name, webViewLink',
         )
-        .execute()
+        .execute(num_retries=3)
     )
     return updated
   except Exception as e:
     return f'Erreur lors de la mise à jour du fichier {file_id} : {str(e)}'
+
 
 @tool
 def move_drive_file(file_id: str, target_folder_id: str) -> dict | str:
@@ -276,7 +307,12 @@ def move_drive_file(file_id: str, target_folder_id: str) -> dict | str:
       target_folder_id: L'ID du dossier de destination.
   """
   try:
-    file = drive_service.files().get(fileId=file_id, fields='parents').execute()
+    drive_service = get_service('drive', 'v3')
+    file = (
+        drive_service.files()
+        .get(fileId=file_id, fields='parents')
+        .execute(num_retries=3)
+    )
     previous_parents = ','.join(file.get('parents', []))
 
     moved = (
@@ -287,11 +323,12 @@ def move_drive_file(file_id: str, target_folder_id: str) -> dict | str:
             removeParents=previous_parents,
             fields='id, name, parents, webViewLink',
         )
-        .execute()
+        .execute(num_retries=3)
     )
     return moved
   except Exception as e:
     return f'Erreur lors du déplacement du fichier : {str(e)}'
+
 
 @tool
 def share_drive_file(file_id: str, email: str, role: str = 'reader') -> str:
@@ -304,16 +341,16 @@ def share_drive_file(file_id: str, email: str, role: str = 'reader') -> str:
         commentaire, 'writer' pour modification).
   """
   try:
+    drive_service = get_service('drive', 'v3')
     permission = {'type': 'user', 'role': role, 'emailAddress': email}
     drive_service.permissions().create(
         fileId=file_id, body=permission, sendNotificationEmail=True
-    ).execute()
-    return (
-        f'Fichier {file_id} partagé avec {email} en tant que {role}.'
-    )
+    ).execute(num_retries=3)
+    return f'Fichier {file_id} partagé avec {email} en tant que {role}.'
   except Exception as e:
     return f'Erreur lors du partage : {str(e)}'
- 
+
+
 # =====================================================================
 # 4. GOOGLE CLASSROOM & AGENDA (CALENDAR)
 # =====================================================================
@@ -323,7 +360,12 @@ def share_drive_file(file_id: str, email: str, role: str = 'reader') -> str:
 def list_classroom_courses() -> list | str:
   """Liste tous les cours actifs de l'étudiant sur Google Classroom."""
   try:
-    results = classroom_service.courses().list(courseStates=['ACTIVE']).execute()
+    classroom_service = get_service('classroom', 'v1')
+    results = (
+        classroom_service.courses()
+        .list(courseStates=['ACTIVE'])
+        .execute(num_retries=3)
+    )
     courses = results.get('courses', [])
     if not courses:
       return 'Aucun cours actif trouvé sur Google Classroom.'
@@ -343,11 +385,12 @@ def get_classroom_assignments(course_id: str) -> list | str:
       course_id: L'identifiant (ID) du cours obtenu via list_classroom_courses.
   """
   try:
+    classroom_service = get_service('classroom', 'v1')
     results = (
         classroom_service.courses()
         .courseWork()
         .list(courseId=course_id)
-        .execute()
+        .execute(num_retries=3)
     )
     works = results.get('courseWork', [])
     if not works:
@@ -374,53 +417,218 @@ def get_classroom_assignments(course_id: str) -> list | str:
 
 
 @tool
+def list_calendar_events(days_ahead: int = 15) -> list | str:
+  """Récupère les événements de Google Agenda sur les prochains jours pour analyser la charge cognitive et les créneaux libres.
+
+  Args:
+      days_ahead: Nombre de jours à analyser à partir d'aujourd'hui (défaut:
+        15).
+  """
+  try:
+    calendar_service = get_service('calendar', 'v3')
+    tz = ZoneInfo(TIMEZONE)
+    now = datetime.datetime.now(tz)
+    time_max = now + datetime.timedelta(days=days_ahead)
+
+    events_result = (
+        calendar_service.events()
+        .list(
+            calendarId='primary',
+            timeMin=now.isoformat(),
+            timeMax=time_max.isoformat(),
+            singleEvents=True,
+            orderBy='startTime',
+        )
+        .execute(num_retries=3)
+    )
+    events = events_result.get('items', [])
+    if not events:
+      return f'Aucun événement prévu dans les {days_ahead} prochains jours.'
+
+    formatted_events = []
+    for ev in events:
+      start = ev['start'].get('dateTime', ev['start'].get('date'))
+      end = ev['end'].get('dateTime', ev['end'].get('date'))
+      formatted_events.append({
+          'id': ev['id'],
+          'title': ev.get('summary', 'Sans titre'),
+          'description': ev.get('description', ''),
+          'start': start,
+          'end': end,
+      })
+    return formatted_events
+  except Exception as e:
+    return f"Erreur lors de la lecture de l'agenda : {str(e)}"
+
+
+@tool
 def add_event_to_calendar(
     title: str,
     date_yyyy_mm_dd: str,
     description: str = '',
     start_hour: str = '09:00',
-    duration_hours: int = 1,
+    duration_minutes: int = 15,
 ) -> dict | str:
-  """Ajoute un événement ou une session de révision dans Google Agenda (Calendar).
+  """Ajoute un événement ou une micro-session de révision dans Google Agenda (Calendar).
 
   Args:
-      title: Titre de l'événement (ex: 'Rendu TP Big Data' ou 'Révision SQL').
+      title: Titre de l'événement (ex: 'Micro-révision SQL - Bloc 1' ou 'Rendu
+        TP Big Data').
       date_yyyy_mm_dd: Date au format AAAA-MM-JJ (ex: '2026-12-05').
-      description: Détails ou consignes du devoir.
+      description: Détails ou objectif concret de la session.
       start_hour: Heure de début au format HH:MM (défaut: '09:00').
-      duration_hours: Durée en heures (défaut: 1).
+      duration_minutes: Durée en minutes (défaut: 15 pour les micro-tâches
+        TDAH).
   """
   try:
+    calendar_service = get_service('calendar', 'v3')
     start_dt = datetime.datetime.strptime(
         f'{date_yyyy_mm_dd} {start_hour}', '%Y-%m-%d %H:%M'
     )
-    end_dt = start_dt + datetime.timedelta(hours=duration_hours)
+    end_dt = start_dt + datetime.timedelta(minutes=duration_minutes)
 
     event = {
         'summary': title,
         'description': description,
         'start': {
             'dateTime': start_dt.isoformat(),
-            'timeZone': 'Africa/Casablanca',
+            'timeZone': TIMEZONE,
         },
         'end': {
             'dateTime': end_dt.isoformat(),
-            'timeZone': 'Africa/Casablanca',
+            'timeZone': TIMEZONE,
         },
     }
 
     created_event = (
         calendar_service.events()
         .insert(calendarId='primary', body=event)
-        .execute()
+        .execute(num_retries=3)
     )
     return {
         'status': 'Événement ajouté avec succès',
         'title': created_event.get('summary'),
+        'start': start_dt.isoformat(),
+        'duration_minutes': duration_minutes,
         'link': created_event.get('htmlLink'),
     }
   except Exception as e:
     return f"Erreur lors de l'ajout à l'agenda : {str(e)}"
+
+
+# =====================================================================
+# 5. RAG : RECHERCHE DANS LES COURS INDEXÉS
+# =====================================================================
+
+
+@tool
+def analyze_cognitive_load(days_ahead: int = 15) -> dict | str:
+  """Croise les devoirs Classroom et l'agenda pour repérer les jours chargés.
+
+  Args:
+      days_ahead: Fenêtre d'analyse limitée à 15 jours.
+  """
+  try:
+    days_ahead = max(1, min(int(days_ahead), 15))
+    tz = ZoneInfo(TIMEZONE)
+    now = datetime.datetime.now(tz)
+    horizon = now + datetime.timedelta(days=days_ahead)
+    classroom = get_service('classroom', 'v1')
+    calendar = get_service('calendar', 'v3')
+    courses = classroom.courses().list(courseStates=['ACTIVE']).execute(num_retries=3).get('courses', [])
+    assignments = []
+    daily = {}
+    for offset in range(days_ahead + 1):
+      day = (now.date() + datetime.timedelta(days=offset)).isoformat()
+      daily[day] = {'date': day, 'calendar_events': 0, 'assignments_due': 0, 'event_titles': [], 'risk': 'faible'}
+    for course in courses:
+      works = classroom.courses().courseWork().list(courseId=course['id']).execute(num_retries=3).get('courseWork', [])
+      for work in works:
+        due = work.get('dueDate')
+        if due:
+          due_date = datetime.date(due['year'], due['month'], due['day'])
+          day = due_date.isoformat()
+          if day in daily:
+            assignments.append({'course': course.get('name', 'Cours'), 'title': work.get('title', 'Devoir'), 'due_date': day, 'description': work.get('description', '')[:400]})
+            daily[day]['assignments_due'] += 1
+    events = calendar.events().list(calendarId='primary', timeMin=now.isoformat(), timeMax=horizon.isoformat(), singleEvents=True, orderBy='startTime').execute(num_retries=3).get('items', [])
+    for event in events:
+      raw_start = event.get('start', {}).get('dateTime', event.get('start', {}).get('date'))
+      if raw_start and raw_start[:10] in daily:
+        daily[raw_start[:10]]['calendar_events'] += 1
+        daily[raw_start[:10]]['event_titles'].append(event.get('summary', 'Sans titre'))
+    for item in daily.values():
+      score = item['calendar_events'] + 2 * item['assignments_due']
+      item['risk'] = 'élevé' if score >= 5 else 'modéré' if score >= 3 else 'faible'
+    return {'window_days': days_ahead, 'assignments': assignments, 'daily_load': list(daily.values()), 'high_load_days': [d['date'] for d in daily.values() if d['risk'] == 'élevé'], 'method': 'Indice indicatif: événements + 2 × devoirs; risque élevé à partir de 5.'}
+  except Exception as e:
+    return f"Erreur lors de l'analyse de la charge : {str(e)}"
+
+
+@tool
+def create_study_microplan(days_ahead: int = 15, sessions_per_assignment: int = 2) -> dict | str:
+  """Planifie des micro-séances de 15 minutes dans les créneaux libres avant les devoirs.
+
+  Args:
+      days_ahead: Horizon limité à 15 jours.
+      sessions_per_assignment: Séances par devoir, de 1 à 4.
+  """
+  try:
+    days_ahead = max(1, min(int(days_ahead), 15))
+    sessions_per_assignment = max(1, min(int(sessions_per_assignment), 4))
+    tz = ZoneInfo(TIMEZONE)
+    now = datetime.datetime.now(tz)
+    horizon = now + datetime.timedelta(days=days_ahead)
+    classroom = get_service('classroom', 'v1')
+    calendar = get_service('calendar', 'v3')
+    courses = classroom.courses().list(courseStates=['ACTIVE']).execute(num_retries=3).get('courses', [])
+    assignments = []
+    for course in courses:
+      works = classroom.courses().courseWork().list(courseId=course['id']).execute(num_retries=3).get('courseWork', [])
+      for work in works:
+        due = work.get('dueDate')
+        if due:
+          due_date = datetime.date(due['year'], due['month'], due['day'])
+          if now.date() <= due_date <= horizon.date():
+            assignments.append((due_date, course.get('name', 'Cours'), work.get('title', 'Devoir')))
+    assignments.sort()
+    events = calendar.events().list(calendarId='primary', timeMin=now.isoformat(), timeMax=horizon.isoformat(), singleEvents=True, orderBy='startTime').execute(num_retries=3).get('items', [])
+    busy = {}
+    for event in events:
+      start, end = event.get('start', {}).get('dateTime'), event.get('end', {}).get('dateTime')
+      if start and end:
+        start_dt = datetime.datetime.fromisoformat(start.replace('Z', '+00:00')).astimezone(tz)
+        end_dt = datetime.datetime.fromisoformat(end.replace('Z', '+00:00')).astimezone(tz)
+        busy.setdefault(start_dt.date(), []).append((start_dt, end_dt))
+    created = []
+    for due_date, course_name, title in assignments:
+      for number in range(1, sessions_per_assignment + 1):
+        candidate = None
+        day = min(due_date - datetime.timedelta(days=number - 1), horizon.date())
+        while day >= now.date() and candidate is None:
+          if day.weekday() < 5:
+            for hour in range(16, 20):
+              for minute in (0, 15, 30, 45):
+                slot = datetime.datetime.combine(day, datetime.time(hour, minute), tzinfo=tz)
+                end_slot = slot + datetime.timedelta(minutes=15)
+                if slot <= now or any(slot < b_end and end_slot > b_start for b_start, b_end in busy.get(day, [])):
+                  continue
+                candidate = slot
+                break
+              if candidate:
+                break
+          day -= datetime.timedelta(days=1)
+        if candidate is None:
+          continue
+        end_slot = candidate + datetime.timedelta(minutes=15)
+        body = {'summary': f'Révision 15 min — {title} ({number}/{sessions_per_assignment})', 'description': f'Cours : {course_name}\nÉchéance : {due_date.isoformat()}\nObjectif : avancer une étape précise du devoir.', 'start': {'dateTime': candidate.isoformat(), 'timeZone': TIMEZONE}, 'end': {'dateTime': end_slot.isoformat(), 'timeZone': TIMEZONE}}
+        response = calendar.events().insert(calendarId='primary', body=body).execute(num_retries=3)
+        created.append({'title': response.get('summary'), 'start': candidate.isoformat(), 'due_date': due_date.isoformat(), 'link': response.get('htmlLink')})
+        busy.setdefault(candidate.date(), []).append((candidate, end_slot))
+    expected = len(assignments) * sessions_per_assignment
+    return {'created': created, 'created_count': len(created), 'unscheduled_count': expected - len(created), 'message': 'Rétroplanning créé.' if created else 'Aucune séance créée : aucun devoir dans la période ou aucun créneau libre.'}
+  except Exception as e:
+    return f"Erreur lors de la création du rétroplanning : {str(e)}"
 
 
 @tool
@@ -435,7 +643,6 @@ def search_course_documents(query: str) -> str:
     if project_root not in sys.path:
       sys.path.insert(0, project_root)
 
-    # Charger le service à la demande évite d'initialiser le modèle RAG au démarrage.
     from rag.rag_service import search
 
     passages = search(query).get('passages', [])
@@ -448,7 +655,7 @@ def search_course_documents(query: str) -> str:
         for passage in passages
     )
   except Exception as e:
-    return f"Erreur lors de la recherche dans les documents de cours : {str(e)}"
+    return f'Erreur lors de la recherche dans les documents de cours : {str(e)}'
 
 
 # Liste exportable directement pour la configuration de l'agent
@@ -463,7 +670,9 @@ ALL_DRIVE_TOOLS = [
     share_drive_file,
     list_classroom_courses,
     get_classroom_assignments,
+    list_calendar_events,
     add_event_to_calendar,
+    analyze_cognitive_load,
+    create_study_microplan,
     search_course_documents,
 ]
-
