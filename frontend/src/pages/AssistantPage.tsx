@@ -5,9 +5,7 @@ import {
   Check,
   Clock3,
   LayoutDashboard,
-  ScanText,
   Send,
-  Sparkles,
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import BackButton from '../components/BackButton'
@@ -34,11 +32,6 @@ const pageContent = {
     label: 'TÂCHES',
     title: 'Votre plan d’action',
     subtitle: 'Transformez vos objectifs en petites étapes réalisables.',
-  },
-  adaptations: {
-    label: 'ADAPTATIONS',
-    title: 'Votre façon d’apprendre',
-    subtitle: 'MINDIX adapte les consignes à vos besoins TDAH ou de dyslexie.',
   },
 }
 
@@ -115,12 +108,6 @@ function AssistantPage() {
               <>
                 <article><Check aria-hidden="true" /><span><small>AUJOURD’HUI</small><strong>Lire le cours sur les fondamentaux</strong></span></article>
                 <article><Clock3 aria-hidden="true" /><span><small>20 MINUTES</small><strong>Faire un exercice guidé</strong></span></article>
-              </>
-            )}
-            {section === 'adaptations' && (
-              <>
-                <article><ScanText aria-hidden="true" /><span><small>DYSLEXIE</small><strong>Textes courts et espacés</strong></span></article>
-                <article><Sparkles aria-hidden="true" /><span><small>TDAH</small><strong>Une action simple à la fois</strong></span></article>
               </>
             )}
           </section>
