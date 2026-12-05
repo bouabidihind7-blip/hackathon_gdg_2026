@@ -1,6 +1,8 @@
 import datetime
 import io
 import os
+import sys
+from google.auth.exceptions import RefreshError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
@@ -13,7 +15,7 @@ from pypdf import PdfReader
 SCOPES = [
     'https://www.googleapis.com/auth/drive',
     'https://www.googleapis.com/auth/classroom.courses.readonly',
-    'https://www.googleapis.com/auth/classroom.coursework.me.readonly',
+    'https://www.googleapis.com/auth/classroom.student-submissions.me.readonly',
     'https://www.googleapis.com/auth/calendar',
 ]
 
@@ -31,7 +33,15 @@ def get_google_credentials():
 
   if not creds or not creds.valid:
     if creds and creds.expired and creds.refresh_token:
-      creds.refresh(Request())
+      try:
+        creds.refresh(Request())
+      except RefreshError as error:
+        if 'invalid_scope' not in str(error).lower():
+          raise
+        flow = InstalledAppFlow.from_client_secrets_file(
+            CREDENTIALS_PATH, SCOPES
+        )
+        creds = flow.run_local_server(port=0, prompt='consent')
     else:
       flow = InstalledAppFlow.from_client_secrets_file(
           CREDENTIALS_PATH, SCOPES
@@ -413,6 +423,34 @@ def add_event_to_calendar(
     return f"Erreur lors de l'ajout à l'agenda : {str(e)}"
 
 
+@tool
+def search_course_documents(query: str) -> str:
+  """Recherche des extraits de cours pertinents dans les documents indexés.
+
+  Args:
+      query: Question ou sujet à rechercher dans les documents de cours.
+  """
+  try:
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if project_root not in sys.path:
+      sys.path.insert(0, project_root)
+
+    # Charger le service à la demande évite d'initialiser le modèle RAG au démarrage.
+    from rag.rag_service import search
+
+    passages = search(query).get('passages', [])
+    if not passages:
+      return 'Aucun extrait pertinent trouvé dans les documents de cours indexés.'
+
+    return '\n\n'.join(
+        f"[Source : {passage['source']}, page {passage['page']}]\n"
+        f"{passage['text']}"
+        for passage in passages
+    )
+  except Exception as e:
+    return f"Erreur lors de la recherche dans les documents de cours : {str(e)}"
+
+
 # Liste exportable directement pour la configuration de l'agent
 ALL_DRIVE_TOOLS = [
     search_drive_files,
@@ -426,5 +464,6 @@ ALL_DRIVE_TOOLS = [
     list_classroom_courses,
     get_classroom_assignments,
     add_event_to_calendar,
+    search_course_documents,
 ]
 

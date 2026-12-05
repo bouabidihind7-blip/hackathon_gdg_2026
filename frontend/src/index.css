@@ -2,20 +2,20 @@
   font-family:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
-  color: #24263a;
-  background: #fff;
+  color: #355a70;
+  background: #f4fbff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --ink: #25273a;
-  --muted: #73778a;
+  --ink: #31576d;
+  --muted: #668196;
   --display: "Bodoni Moda Variable", "Bodoni Moda", Georgia, serif;
-  --accent: #167da8;
-  --accent-dark: #11688f;
-  --accent-soft: #eaf7fb;
-  --line: #eeedf3;
+  --accent: #367e9c;
+  --accent-dark: #2b718f;
+  --accent-soft: #e7f6fb;
+  --line: #d7ebf3;
 
   scroll-behavior: smooth;
 }
@@ -39,13 +39,34 @@ button {
   font: inherit;
 }
 
+.page-back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid #d4e8ef;
+  border-radius: 10px;
+  color: #52748a;
+  background: #fff;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.page-back-button:hover {
+  border-color: #a9deee;
+  color: #315f76;
+  background: #f2fbfe;
+}
+
 ::selection {
-  color: #145d7d;
-  background: #d9f0f8;
+  color: #31576d;
+  background: #cdeefa;
 }
 
 :focus-visible {
-  outline: 3px solid #62b6d7;
+  outline: 3px solid #66bddb;
   outline-offset: 3px;
 }
 

@@ -31,8 +31,14 @@ def agent_node(state: AgentState) -> AgentState:
           " Google Drive, Google Classroom et Google Agenda. Utilise tes"
           " outils pour gérer les fichiers Drive, consulter les cours et"
           " devoirs Classroom, et planifier les échéances ou révisions dans"
-          " l'agenda. Demande toujours confirmation avant une suppression"
-          " définitive (permanent=True)."
+          " l'agenda. Pour toute question pédagogique sur les cours, notions,"
+          " exercices ou révisions, utilise d'abord l'outil"
+          " search_course_documents et privilégie les documents de cours"
+          " indexés. Appuie tes réponses sur les extraits retournés et"
+          " cite les sources sous la forme [nom du fichier, page N]. Si aucun"
+          " extrait pertinent n'est trouvé, indique-le clairement et"
+          " n'invente pas de contenu provenant des documents. Demande toujours"
+          " confirmation avant une suppression définitive (permanent=True)."
       )
   )
   response = llm.invoke([system_prompt] + list(state["messages"]))

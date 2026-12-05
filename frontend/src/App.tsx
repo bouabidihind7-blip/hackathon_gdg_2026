@@ -1,106 +1,52 @@
 import { useState } from 'react'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUpRight,
+  Banknote,
   BookOpen,
+  Briefcase,
   BrainCircuit,
+  Building2,
+  BellRing,
   Check,
-  Compass,
+  Clock3,
+  Cpu,
+  GraduationCap,
+  LayoutDashboard,
   Menu,
-  ShieldCheck,
+  Palette,
+  ScanText,
   Sparkles,
+  Stethoscope,
   Target,
   Trophy,
   X,
 } from 'lucide-react'
+import { careerPaths } from './data/careerPaths'
+import { getStudentProfile, updateStudentCareerGoal } from './data/studentProfile'
+import PerformancePage from './pages/PerformancePage'
+import ProfilePage from './pages/ProfilePage'
+import AssistantPage from './pages/AssistantPage'
+import AdaptationsPage from './pages/AdaptationsPage'
 import './App.css'
 
 const navigation = [
-  { label: 'La méthode', href: '#methode' },
-  { label: 'Apprendre avec l’IA', href: '#fonctionnalites' },
-  { label: 'Les compétences', href: '#competences' },
+  { label: 'Assistant IA', href: '/assistant', route: true },
+  { label: 'Tableau de bord', href: '/dashboard', route: true },
+  { label: 'Alertes', href: '/alerts', route: true },
+  { label: 'Tâches', href: '/tasks', route: true },
+  { label: 'TDAH & Dyslexie', href: '/adaptations', route: true },
 ]
 
-const careerPaths = [
-  {
-    name: 'Chef de projet',
-    heading: 'Cap sur la gestion de projet.',
-    summary:
-      'Du cadrage des besoins jusqu’à la conduite d’un projet avec une équipe.',
-    stages: [
-      { phase: 'CADRAGE', title: 'Objectifs & besoins', status: 'Départ', icon: Target },
-      { phase: 'ORGANISATION', title: 'Planification & priorités', status: 'Étape clé', icon: Compass },
-      { phase: 'COLLABORATION', title: 'Communication d’équipe', status: 'À explorer', icon: BookOpen },
-      { phase: 'MISE EN PRATIQUE', title: 'Défi : piloter un projet', status: 'Preuve à construire', icon: Trophy },
-    ],
-    proofSkills: ['Planification', 'Priorisation', 'Communication', 'Gestion des risques'],
-  },
-  {
-    name: 'Product Designer',
-    heading: 'Cap sur le design produit.',
-    summary:
-      'De la compréhension des besoins jusqu’au prototypage et aux tests d’une expérience.',
-    stages: [
-      { phase: 'RECHERCHE', title: 'Besoins des utilisateurs', status: 'Départ', icon: Target },
-      { phase: 'STRUCTURE', title: 'Parcours & wireframes', status: 'Étape clé', icon: Compass },
-      { phase: 'CONCEPTION', title: 'Prototypage d’interface', status: 'À explorer', icon: BookOpen },
-      { phase: 'MISE EN PRATIQUE', title: 'Défi : tester une expérience', status: 'Preuve à construire', icon: Trophy },
-    ],
-    proofSkills: ['Recherche UX', 'Wireframes', 'Prototypage', 'Tests utilisateurs'],
-  },
-  {
-    name: 'Data Engineer',
-    heading: 'Cap sur le métier de Data Engineer.',
-    summary:
-      'Des fondamentaux Python et SQL jusqu’à la conception de pipelines de données.',
-    stages: [
-      { phase: 'FONDAMENTAUX', title: 'Python & logique', status: 'Départ', icon: BookOpen },
-      { phase: 'DONNÉES', title: 'SQL & bases de données', status: 'Étape clé', icon: Compass },
-      { phase: 'INGÉNIERIE', title: 'ETL & pipelines', status: 'À explorer', icon: Target },
-      { phase: 'MISE EN PRATIQUE', title: 'Défi : pipeline de données', status: 'Preuve à construire', icon: Trophy },
-    ],
-    proofSkills: ['Python', 'SQL', 'ETL', 'Modélisation'],
-  },
-  {
-    name: 'Ingénieur cybersécurité',
-    heading: 'Cap sur la cybersécurité.',
-    summary:
-      'Des fondamentaux systèmes et réseaux jusqu’à l’analyse de situations de sécurité.',
-    stages: [
-      { phase: 'FONDAMENTAUX', title: 'Réseaux & Linux', status: 'Départ', icon: BookOpen },
-      { phase: 'PROTECTION', title: 'Sécurité applicative', status: 'Étape clé', icon: Compass },
-      { phase: 'DÉTECTION', title: 'Analyse d’incidents', status: 'À explorer', icon: Target },
-      { phase: 'MISE EN PRATIQUE', title: 'Défi : réponse à incident', status: 'Preuve à construire', icon: Trophy },
-    ],
-    proofSkills: ['Réseaux', 'Linux', 'Sécurité web', 'Analyse d’incident'],
-  },
-  {
-    name: 'Développeur logiciel',
-    heading: 'Cap sur le développement logiciel.',
-    summary:
-      'Des bases de programmation jusqu’à la réalisation et aux tests d’une application.',
-    stages: [
-      { phase: 'FONDAMENTAUX', title: 'Programmation & Git', status: 'Départ', icon: BookOpen },
-      { phase: 'DÉVELOPPEMENT', title: 'API & tests', status: 'Étape clé', icon: Compass },
-      { phase: 'CONCEPTION', title: 'Architecture logicielle', status: 'À explorer', icon: Target },
-      { phase: 'MISE EN PRATIQUE', title: 'Défi : construire un service', status: 'Preuve à construire', icon: Trophy },
-    ],
-    proofSkills: ['Programmation', 'Git', 'API REST', 'Tests'],
-  },
-  {
-    name: 'Ingénieur IA',
-    heading: 'Cap sur l’ingénierie IA.',
-    summary:
-      'Des bases Python et machine learning jusqu’au prototypage d’une solution IA.',
-    stages: [
-      { phase: 'FONDAMENTAUX', title: 'Python & données', status: 'Départ', icon: BookOpen },
-      { phase: 'APPRENTISSAGE', title: 'Machine learning', status: 'Étape clé', icon: Compass },
-      { phase: 'IA GÉNÉRATIVE', title: 'LLM & RAG', status: 'À explorer', icon: Target },
-      { phase: 'MISE EN PRATIQUE', title: 'Défi : assistant IA', status: 'Preuve à construire', icon: Trophy },
-    ],
-    proofSkills: ['Python', 'Machine learning', 'LLM & RAG', 'Évaluation'],
-  },
+const professionalDomains = [
+  { name: 'Technologie', description: 'Créer, analyser et innover.', icon: Cpu },
+  { name: 'Santé', description: 'Accompagner et prendre soin.', icon: Stethoscope },
+  { name: 'Finance', description: 'Comprendre et éclairer les décisions.', icon: Banknote },
+  { name: 'Business', description: 'Entreprendre et faire grandir.', icon: Briefcase },
+  { name: 'Architecture', description: 'Imaginer des lieux et des usages.', icon: Building2 },
+  { name: 'Design', description: 'Concevoir des expériences utiles.', icon: Palette },
+  { name: 'Éducation', description: 'Transmettre et faire progresser.', icon: GraduationCap },
 ]
 
 const skillTreePositions = [
@@ -117,9 +63,12 @@ const skillTreeLinks = [
   { from: 2, to: 3 },
 ] as const
 
-function App() {
+function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [selectedCareer, setSelectedCareer] = useState(careerPaths[0])
+  const [selectedCareer, setSelectedCareer] = useState(() => (
+    careerPaths.find((career) => career.name === getStudentProfile().careerGoal)
+    ?? careerPaths[0]
+  ))
 
   const closeMenu = () => setMenuOpen(false)
 
@@ -150,14 +99,23 @@ function App() {
           id="primary-navigation"
         >
           {navigation.map((item) => (
-            <a href={item.href} key={item.href} onClick={closeMenu}>
-              {item.label}
-            </a>
+            item.route ? (
+              <Link key={item.href} onClick={closeMenu} to={item.href}>
+                {item.label}
+              </Link>
+            ) : (
+              <a href={item.href} key={item.href} onClick={closeMenu}>
+                {item.label}
+              </a>
+            )
           ))}
-          <a className="header-cta" href="#demarrer" onClick={closeMenu}>
-            Découvrir MINDIX
-            <ArrowUpRight aria-hidden="true" size={16} />
-          </a>
+          <Link className="dashboard-nav-link" onClick={closeMenu} to="/dashboard">
+            Mon espace
+          </Link>
+          <Link className="header-cta" onClick={closeMenu} to="/profile">
+            Créer mon profil
+            <ArrowRight aria-hidden="true" size={16} />
+          </Link>
         </nav>
       </header>
 
@@ -166,87 +124,132 @@ function App() {
           <div className="hero-copy">
             <div className="eyebrow">
               <Sparkles aria-hidden="true" size={15} />
-              <span>APPRENDRE · PRATIQUER · PROGRESSER</span>
+              <span>PLATEFORME D’APPRENTISSAGE · TOUS LES DOMAINES</span>
             </div>
             <h1 id="hero-title">
-              Faites grandir
-              <span className="hero-highlight"> votre potentiel.</span>
+              Un assistant IA
+              <span className="hero-highlight"> qui apprend avec vous.</span>
             </h1>
             <p className="hero-description">
-              Des parcours personnalisés, des explications IA et des défis concrets
-              pour progresser vers le métier ou les compétences qui vous attirent.
+              MINDIX analyse votre profil, votre charge de travail et vos besoins
+              pour organiser vos tâches, anticiper vos échéances et adapter chaque
+              cours à votre façon d’apprendre.
             </p>
             <div className="hero-actions">
-              <a className="button button-primary" href="#demo-parcours">
-                Choisir mon métier
+              <Link className="button button-sky" to="/assistant">
+                Parler à MINDIX
                 <ArrowRight aria-hidden="true" size={17} />
-              </a>
-              <a className="button button-quiet" href="#methode">
-                Comment ça marche
-                <ArrowDown aria-hidden="true" size={16} />
-              </a>
-            </div>
-            <div className="hero-promise">
-              <span className="promise-icon">
-                <Target aria-hidden="true" size={18} />
-              </span>
-              <p>
-                <strong>Un objectif. Un plan. Des preuves.</strong>
-                <span>Apprenez pour savoir faire, pas seulement pour savoir.</span>
-              </p>
+              </Link>
             </div>
           </div>
 
           <div className="hero-visual">
-            <div className="server-scene">
-              <img
-                alt="Écran d’ordinateur affichant du code dans une lumière bleue et violette"
-                className="server-photo"
-                src="/images/hero-code.jpg"
-              />
-              <div aria-hidden="true" className="server-shade" />
-
-              <div className="scene-topline">
-                <span className="scene-brand">
-                  <ShieldCheck aria-hidden="true" size={16} />
-                  MINDIX · APPRENDRE EN PRATIQUANT
+            <div
+              aria-label="MINDIX entouré de domaines d’apprentissage : technologie, santé, finance, business, architecture, design et éducation."
+              className="ai-composition"
+              role="img"
+            >
+              <span aria-hidden="true" className="ai-orbit ai-orbit-outer" />
+              <span aria-hidden="true" className="ai-orbit ai-orbit-inner" />
+              <div className="ai-core">
+                <span aria-hidden="true" className="ai-core-icon">
+                  <BrainCircuit size={28} strokeWidth={1.7} />
                 </span>
-                <a
-                  className="photo-credit"
-                  href="https://unsplash.com/photos/laptop-screen-displaying-colorful-code-8qEB0fTe9Vw"
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  Photo : Mohammad Rahmani
-                </a>
+                <span className="ai-core-label">MINDIX · APPRENTISSAGE IA</span>
+                <strong>Votre potentiel,<br />en mouvement.</strong>
+                <span className="ai-core-caption">Un parcours fait pour apprendre</span>
               </div>
-
-              <div className="scene-copy">
-                <span>APPRENDRE · PRATIQUER · ÉVOLUER</span>
-                <h2>Des objectifs aux compétences concrètes.</h2>
-                <p>Explorez un domaine et avancez à votre rythme.</p>
-              </div>
+              {professionalDomains.map(({ name, icon: DomainIcon }, index) => (
+                <div className={`domain-chip domain-chip-${index + 1}`} key={name}>
+                  <span aria-hidden="true" className="domain-chip-icon">
+                    <DomainIcon size={18} strokeWidth={1.8} />
+                  </span>
+                  <span>{name}</span>
+                </div>
+              ))}
             </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="assistant-title" className="agent-features-section" id="assistant">
+          <div className="agent-features-heading">
+            <span className="section-eyebrow">UN ASSISTANT, UNE VUE D’ENSEMBLE</span>
+            <h2 id="assistant-title">Tout ce dont vous avez besoin pour avancer</h2>
+          </div>
+          <div className="agent-features-grid">
+            <Link className="agent-feature-card agent-feature-link" id="alertes" to="/alerts">
+              <span className="agent-feature-icon"><BellRing aria-hidden="true" /></span>
+              <small>ALERTES INTELLIGENTES</small>
+              <h3>Anticipez la surcharge</h3>
+              <p>L’agent détecte les échéances importantes et signale les semaines les plus chargées.</p>
+              <span className="agent-feature-action">Voir mes alertes <ArrowRight aria-hidden="true" size={15} /></span>
+            </Link>
+            <Link className="agent-feature-card agent-feature-link" id="taches" to="/tasks">
+              <span className="agent-feature-icon"><Clock3 aria-hidden="true" /></span>
+              <small>RÉTROPLANNING</small>
+              <h3>Transformez les objectifs en tâches</h3>
+              <p>Les examens deviennent des séances courtes, placées dans les moments disponibles.</p>
+              <span className="agent-feature-action">Voir mes tâches <ArrowRight aria-hidden="true" size={15} /></span>
+            </Link>
+            <Link className="agent-feature-card agent-feature-link" id="adaptations" to="/adaptations">
+              <span className="agent-feature-icon"><ScanText aria-hidden="true" /></span>
+              <small>TDAH &amp; DYSLEXIE</small>
+              <h3>Apprenez dans votre format</h3>
+              <p>Consignes fractionnées, rappels, cartes mentales ou textes clairs et aérés.</p>
+              <span className="agent-feature-action">Voir mes adaptations <ArrowRight aria-hidden="true" size={15} /></span>
+            </Link>
+            <Link className="agent-feature-card agent-feature-link" to="/dashboard">
+              <span className="agent-feature-icon"><LayoutDashboard aria-hidden="true" /></span>
+              <small>TABLEAU DE BORD</small>
+              <h3>Suivez votre progression</h3>
+              <p>Objectifs, compétences, modules et outils personnels réunis dans un seul espace.</p>
+              <span className="agent-feature-action">Ouvrir mon espace <ArrowRight aria-hidden="true" size={15} /></span>
+            </Link>
+          </div>
+        </section>
+
+        <section aria-labelledby="domains-title" className="domains-section" id="domaines">
+          <div className="domains-intro">
+            <span className="section-eyebrow">UNE APPROCHE QUI S’ADAPTE À VOUS</span>
+            <h2 id="domains-title">Un potentiel, plusieurs chemins</h2>
+            <p>
+              Vos compétences et vos ambitions sont uniques. MINDIX vous aide à
+              progresser dans votre domaine, et à ouvrir de nouvelles possibilités.
+            </p>
+          </div>
+          <div className="domains-grid">
+            {professionalDomains.map(({ name, description, icon: DomainIcon }) => (
+              <article className="domain-card" key={name}>
+                <span aria-hidden="true" className="domain-card-icon">
+                  <DomainIcon size={19} strokeWidth={1.8} />
+                </span>
+                <h3>{name}</h3>
+                <p>{description}</p>
+              </article>
+            ))}
           </div>
         </section>
 
         <section aria-labelledby="features-title" className="transformation-section" id="fonctionnalites">
           <div className="transformation-copy">
-            <span className="section-eyebrow">UNE PROGRESSION QUI VOUS APPARTIENT</span>
-            <h2 id="features-title">De votre idée à votre objectif professionnel.</h2>
+            <span className="section-eyebrow">VOTRE PARCOURS D’APPRENTISSAGE</span>
+            <h2 id="features-title">De votre profil à votre objectif professionnel.</h2>
             <p>
-              Choisissez une carrière : un seul agent IA transforme votre ambition
-              en étapes concrètes et en défis adaptés au métier visé.
+              MINDIX part de votre profil pour proposer des modules et des exercices
+              adaptés au métier que vous souhaitez explorer.
             </p>
             <div className="career-path-selector" id="demo-parcours">
-              <label htmlFor="career-target">Ma carrière cible</label>
+              <label htmlFor="career-target">Explorer un métier</label>
               <select
                 id="career-target"
                 onChange={(event) => {
                   const nextCareer = careerPaths.find(
                     (career) => career.name === event.currentTarget.value,
                   )
-                  if (nextCareer) setSelectedCareer(nextCareer)
+                  if (nextCareer) {
+                    setSelectedCareer(nextCareer)
+                    updateStudentCareerGoal(nextCareer.name)
+                  }
                 }}
                 value={selectedCareer.name}
               >
@@ -256,16 +259,15 @@ function App() {
                   </option>
                 ))}
               </select>
+              <small className="career-demo-note">
+                Exemples de démonstration ; le métier réel sera précisé à partir du profil étudiant.
+              </small>
             </div>
-            <div className="single-agent-note">
-              <span className="single-agent-icon">
-                <BrainCircuit aria-hidden="true" size={19} />
-              </span>
-              <span>
-                <strong>Un seul agent, tout au long du parcours</strong>
-                <small>Explications, ressources, défis et suivi évoluent avec vos progrès.</small>
-              </span>
-            </div>
+            <ol aria-label="Les étapes de votre apprentissage" className="learning-flow">
+              <li><span>01</span><strong>Votre profil</strong></li>
+              <li><span>02</span><strong>Modules adaptés</strong></li>
+              <li><span>03</span><strong>Pratique & progrès</strong></li>
+            </ol>
           </div>
 
           <div aria-label={`Progression exemple vers le métier de ${selectedCareer.name}`} className="growth-board">
@@ -286,8 +288,8 @@ function App() {
               >
                 <defs>
                   <linearGradient id="growth-curve-gradient" x1="0" x2="1" y1="1" y2="0">
-                    <stop offset="0%" stopColor="#b8dfed" />
-                    <stop offset="100%" stopColor="#288bb1" />
+                    <stop offset="0%" stopColor="#c8edf7" />
+                    <stop offset="100%" stopColor="#76c5df" />
                   </linearGradient>
                 </defs>
                 <path
@@ -337,7 +339,7 @@ function App() {
               votre rythme.
             </p>
             <a className="text-link" href="#parcours">
-              Voir un exemple de parcours
+              Voir un exemple de compétences
               <ArrowRight aria-hidden="true" size={16} />
             </a>
           </div>
@@ -367,7 +369,7 @@ function App() {
                     refX="8"
                     refY="5"
                   >
-                    <path d="M0 0L10 5L0 10Z" fill="#68abc3" />
+                    <path d="M0 0L10 5L0 10Z" fill="#76c5df" />
                   </marker>
                 </defs>
                 {skillTreeLinks.map(({ from, to }) => {
@@ -431,23 +433,45 @@ function App() {
 
         <section aria-labelledby="competencies-title" className="competency-section" id="competences">
           <div className="competency-copy">
-            <span className="section-eyebrow">PAS DE PROGRÈS SANS PREUVE</span>
+            <span className="section-eyebrow">APPRENDRE, PRATIQUER, PROGRESSER</span>
             <h2 id="competencies-title">
-              Les questions ouvrent la voie.
-              <span> La pratique révèle les compétences.</span>
+              Chaque compétence se construit.
+              <span> La pratique la fait grandir.</span>
             </h2>
             <p>
-              Une compétence se développe en apprenant, puis se démontre en
-              l’appliquant. MINDIX met en avant vos acquis, vos défis réalisés et
-              les points à travailler.
+              Les modules associent une courte leçon, un exercice guidé et un retour
+              pour vous aider à appliquer ce que vous apprenez.
             </p>
             <ul className="competency-list">
-              <li><Check aria-hidden="true" size={16} /> Suivez vos compétences en développement</li>
-              <li><Check aria-hidden="true" size={16} /> Valorisez les preuves issues de la pratique</li>
-              <li><Check aria-hidden="true" size={16} /> Identifiez votre prochaine étape</li>
+              <li><Check aria-hidden="true" size={16} /> Apprenez à votre rythme</li>
+              <li><Check aria-hidden="true" size={16} /> Pratiquez avec des défis adaptés</li>
+              <li><Check aria-hidden="true" size={16} /> Suivez votre progression</li>
             </ul>
           </div>
-
+          <article aria-label={`Exemple de module d’apprentissage sur ${selectedCareer.proofSkills[0]}`} className="learning-module-card">
+            <div className="learning-module-heading">
+              <span className="learning-module-icon"><BookOpen aria-hidden="true" size={18} /></span>
+              <span>MODULE D’APPRENTISSAGE</span>
+              <small>EXEMPLE · 15 MIN</small>
+            </div>
+            <span className="learning-module-skill">{selectedCareer.name} · {selectedCareer.proofSkills[0]}</span>
+            <h3>{selectedCareer.stages[0].title}</h3>
+            <p className="learning-module-intro">
+              Une première étape pour comprendre et commencer à pratiquer cette compétence.
+            </p>
+            <div className="learning-activity">
+              <span>EXERCICE GUIDÉ</span>
+              <p>
+                Pensez à une situation concrète où vous pourriez mobiliser la compétence
+                « {selectedCareer.proofSkills[0]} ». Quelle serait votre première action ?
+              </p>
+            </div>
+            <p className="learning-feedback">
+              <Sparkles aria-hidden="true" size={15} />
+              Un retour vous aidera à identifier votre prochaine piste de progrès.
+            </p>
+            <span className="learning-module-disclaimer">Contenu de démonstration · Pas encore généré par l’IA</span>
+          </article>
         </section>
 
         <section aria-labelledby="path-title" className="path-section" id="parcours">
@@ -455,10 +479,10 @@ function App() {
             <span className="section-eyebrow">UN PREMIER EXEMPLE</span>
             <h2 id="path-title">{selectedCareer.heading}</h2>
             <p>{selectedCareer.summary}</p>
-            <a className="button button-light" href="#demarrer">
-              Découvrir l’approche MINDIX
+            <Link className="button button-light" to="/profile">
+              Créer mon profil d’apprenant
               <ArrowRight aria-hidden="true" size={17} />
-            </a>
+            </Link>
           </div>
           <div className="path-details">
             <div
@@ -493,11 +517,11 @@ function App() {
           <div className="cta-copy">
             <span className="section-eyebrow">VOTRE PROCHAINE ÉTAPE COMMENCE ICI</span>
             <h2 id="cta-title">Prêt à donner une direction à votre apprentissage&nbsp;?</h2>
-            <p>Découvrez comment MINDIX peut vous accompagner vers votre objectif professionnel.</p>
-            <a className="button button-primary" href="#top">
-              Revenir au début
-              <ArrowUpRight aria-hidden="true" size={17} />
-            </a>
+            <p>Créez votre profil pour découvrir un parcours d’apprentissage adapté à votre objectif.</p>
+            <Link className="button button-primary" to="/profile">
+              Créer mon profil d’apprenant
+              <ArrowRight aria-hidden="true" size={17} />
+            </Link>
           </div>
           <div className="cta-sparkle cta-sparkle-right"><Sparkles aria-hidden="true" /></div>
         </section>
@@ -517,6 +541,24 @@ function App() {
         <span className="footer-note">Un prototype en construction</span>
       </footer>
     </div>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<LandingPage />} path="/" />
+        <Route element={<PerformancePage />} path="/dashboard" />
+        <Route element={<Navigate replace to="/dashboard" />} path="/performance" />
+        <Route element={<ProfilePage />} path="/profile" />
+        <Route element={<AssistantPage />} path="/assistant" />
+        <Route element={<AssistantPage />} path="/alerts" />
+        <Route element={<AssistantPage />} path="/tasks" />
+        <Route element={<AdaptationsPage />} path="/adaptations" />
+        <Route element={<Navigate replace to="/" />} path="*" />
+      </Routes>
+    </BrowserRouter>
   )
 }
 
