@@ -1,0 +1,4 @@
+langchain-openai
+openai
+langchain-google-genai
+gTTS
