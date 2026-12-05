@@ -28,6 +28,15 @@ COGNITIVE_PROFILES = ("Standard", "Dyslexie", "Autisme / TSA", "Visuel / Mindmap
 class AgentState(TypedDict, total=False):
     messages: Annotated[Sequence[BaseMessage], add_messages]
     cognitive_profile: str
+    accessibility_mode: str
+
+
+ACCESSIBILITY_PROMPTS = {
+    "standard": "Réponse académique claire et structurée.",
+    "adhd": "Commence par un TL;DR en une phrase. Évite les longs blocs. Découpe en micro-étapes de 25 minutes, mets les mots-clés en gras, propose break_down_and_schedule_task et termine par une question rapide de rappel actif.",
+    "dyslexia": "Fais des phrases courtes (12 à 15 mots maximum). Aère avec des listes. Explique le jargon simplement. Propose une version audio via generate_audio_summary.",
+    "autism": "Sois littéral, précis et sans ambiguïté. Aucune métaphore, ironie ou expression idiomatique. Structure la réponse en trois blocs : [Réponse directe], [Étapes numérotées], [Source / Échéance exacte].",
+}
 
 
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
@@ -60,10 +69,13 @@ Demande confirmation avant toute suppression définitive (permanent=True)."""
 
 
 def agent_node(state: AgentState) -> dict[str, Any]:
+    mode = state.get("accessibility_mode", "standard").lower()
+    if mode not in ACCESSIBILITY_PROMPTS:
+        mode = "standard"
     profile = state.get("cognitive_profile", "Standard")
     if profile not in COGNITIVE_PROFILES:
         profile = "Standard"
-    prompt = SystemMessage(content=f"{BASE_PROMPT}\n\nProfil cognitif actif : {profile}.")
+    prompt = SystemMessage(content=f"{BASE_PROMPT}\n\nProfil cognitif actif : {profile}.\nMode d'accessibilité ({mode}) : {ACCESSIBILITY_PROMPTS[mode]}")
     return {"messages": [llm.invoke([prompt, *state.get("messages", [])])]}
 
 
@@ -124,17 +136,26 @@ def print_stream(stream):
 if __name__ == "__main__":
     print("Agent pédagogique prêt. Tapez 'exit' ou 'quit' pour quitter.")
     history: list[BaseMessage] = []
-    profile = input("Profil (Standard, Dyslexie, Autisme / TSA, Visuel / Mindmap Mermaid.js, TDAH) [Standard] : ").strip()
+    profile = input("Profil cognitif [Standard] : ").strip()
     profile = profile or "Standard"
+    accessibility_mode = "standard"
     while True:
         query = input("Vous : ").strip()
+        if query.lower().startswith("/mode "):
+            candidate = query[6:].strip().lower()
+            if candidate in ACCESSIBILITY_PROMPTS:
+                accessibility_mode = candidate
+                print(f"Mode actif : {candidate}")
+            else:
+                print("Modes disponibles : standard, adhd, dyslexia, autism")
+            continue
         if query.lower() in {"exit", "quit", "q"}:
             break
         if not query:
             continue
         history.append(HumanMessage(content=query))
         final_state = None
-        for step in app.stream({"messages": history, "cognitive_profile": profile}, stream_mode="values"):
+        for step in app.stream({"messages": history, "cognitive_profile": profile, "accessibility_mode": accessibility_mode}, stream_mode="values"):
             final_state = step
             message = step["messages"][-1]
             message.pretty_print()

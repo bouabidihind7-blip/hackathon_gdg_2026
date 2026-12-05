@@ -659,6 +659,47 @@ def search_course_documents(query: str) -> str:
 
 
 # Liste exportable directement pour la configuration de l'agent
+@tool
+def break_down_and_schedule_task(assignment_title: str, due_date_iso: str, estimated_hours: float = 2.0, start_datetime_iso: str = "") -> str:
+  """Découpe un devoir en sprints de 25 minutes et planifie le premier sprint optionnel."""
+  try:
+    hours = max(0.0, float(estimated_hours))
+    count = max(1, int(hours * 60 / 25 + 0.999))
+    steps = [f"{i}. Sprint {i} (25 min) : avancer une partie précise de « {assignment_title} »." for i in range(1, count + 1)]
+    scheduled = ""
+    if start_datetime_iso:
+      start = datetime.datetime.fromisoformat(start_datetime_iso)
+      if start.tzinfo is None:
+        start = start.replace(tzinfo=ZoneInfo(TIMEZONE))
+      end = start + datetime.timedelta(minutes=25)
+      event = calendar_service.events().insert(calendarId='primary', body={
+          'summary': f'Sprint de concentration : {assignment_title}',
+          'description': f'Premier sprint Pomodoro. Échéance : {due_date_iso}',
+          'start': {'dateTime': start.isoformat(), 'timeZone': TIMEZONE},
+          'end': {'dateTime': end.isoformat(), 'timeZone': TIMEZONE},
+      }).execute()
+      scheduled = f"\nPremier sprint ajouté à Calendar : {event.get('htmlLink', 'oui')}."
+    return f"Micro-tâches pour {assignment_title} (échéance : {due_date_iso}) :\n" + "\n".join(steps) + scheduled
+  except Exception as e:
+    return f"Erreur lors du découpage ou de la planification : {e}"
+
+
+@tool
+def generate_audio_summary(text_to_read: str, filename: str = "summary.mp3") -> str:
+  """Génère un fichier audio MP3 local à partir du texte fourni."""
+  try:
+    from gtts import gTTS
+    output_dir = os.path.join(BASE_DIR, 'audio_outputs')
+    os.makedirs(output_dir, exist_ok=True)
+    safe_name = os.path.basename(filename)
+    if not safe_name.lower().endswith('.mp3'):
+      safe_name += '.mp3'
+    path = os.path.join(output_dir, safe_name)
+    gTTS(text=text_to_read, lang='fr').save(path)
+    return f"Audio créé : {path}"
+  except Exception as e:
+    return f"Erreur lors de la génération audio : {e}"
+
 ALL_DRIVE_TOOLS = [
     search_drive_files,
     read_drive_file,
@@ -675,4 +716,7 @@ ALL_DRIVE_TOOLS = [
     analyze_cognitive_load,
     create_study_microplan,
     search_course_documents,
+    break_down_and_schedule_task,
+    generate_audio_summary,
 ]
+
