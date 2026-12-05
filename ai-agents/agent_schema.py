@@ -14,7 +14,7 @@ from langchain_core.messages import (
     SystemMessage,
     ToolMessage,
 )
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_openai import ChatOpenAI
 from langgraph.graph import END, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
@@ -40,14 +40,27 @@ ACCESSIBILITY_PROMPTS = {
 }
 
 
-GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 tools = ALL_DRIVE_TOOLS
-llm = ChatGoogleGenerativeAI(
-    model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-    google_api_key=GOOGLE_API_KEY,
-    max_retries=5,
-    timeout=60,
-).bind_tools(tools)
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openai").strip().lower()
+if LLM_PROVIDER == "gemini":
+    from langchain_google_genai import ChatGoogleGenerativeAI
+
+    _base_llm = ChatGoogleGenerativeAI(
+        model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+        google_api_key=os.getenv("GOOGLE_API_KEY"),
+        max_retries=5,
+        timeout=60,
+    )
+elif LLM_PROVIDER == "openai":
+    _base_llm = ChatOpenAI(
+        model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+        temperature=0,
+        max_retries=5,
+        timeout=60,
+    )
+else:
+    raise ValueError("LLM_PROVIDER doit être 'openai' ou 'gemini'.")
+llm = _base_llm.bind_tools(ALL_DRIVE_TOOLS)
 
 BASE_PROMPT = """Tu es EDUPILOT, un tuteur pédagogique. Tu peux rechercher les cours Drive,
 consulter Classroom et Google Agenda, détecter les périodes chargées sur 15 jours,
