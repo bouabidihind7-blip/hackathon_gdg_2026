@@ -8,6 +8,7 @@ import {
   ScanText,
   Send,
   Sparkles,
+  Heart,
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import BackButton from '../components/BackButton'
@@ -91,8 +92,8 @@ function AssistantPage() {
           <Link className={section === 'tasks' ? 'is-active' : ''} to="/tasks">
             <Clock3 aria-hidden="true" size={18} /> Tâches
           </Link>
-          <Link className={section === 'adaptations' ? 'is-active' : ''} to="/adaptations">
-            <ScanText aria-hidden="true" size={18} /> Adaptations
+          <Link to="/autisme">
+            <Heart aria-hidden="true" size={18} /> Autisme & neurodiversité
           </Link>
         </nav>
 

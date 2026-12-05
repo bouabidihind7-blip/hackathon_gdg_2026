@@ -20,7 +20,7 @@ import {
 import PerformancePage from './pages/PerformancePage'
 import ProfilePage from './pages/ProfilePage'
 import AssistantPage from './pages/AssistantPage'
-import AdaptationsPage from './pages/AdaptationsPage'
+import AutismSupportPage from './pages/AutismSupportPage'
 import AssessmentPage from './pages/AssessmentPage'
 import './App.css'
 
@@ -29,9 +29,7 @@ const navigation = [
   { label: 'Tableau de bord', href: '/dashboard' },
   { label: 'Alertes', href: '/alerts', badge: 2 },
   { label: 'Tâches', href: '/tasks' },
-  { label: 'Dyslexie', href: '/adaptations#dyslexia-tool' },
-  { label: 'Autisme', href: '/adaptations' },
-  { label: 'ADHD', href: '/adaptations#tdah-tool' },
+  { label: 'Autisme & neurodiversité', href: '/autisme' },
 ]
 
 const focusOrbitItems = [
@@ -273,7 +271,7 @@ function LandingPage() {
               </span>
             </Link>
 
-            <Link className="agent-feature-card agent-feature-link" to="/adaptations">
+            <Link className="agent-feature-card agent-feature-link" to="/assistant">
               <span className="agent-feature-icon"><ScanText aria-hidden="true" /></span>
               <small>TDAH &amp; DYSLEXIE</small>
               <h3>Cours adaptés &amp; Mindmap</h3>
@@ -282,7 +280,7 @@ function LandingPage() {
                 mentale visuelle et étapes simples à suivre.
               </p>
               <span className="agent-feature-action">
-                Ouvrir les adaptations
+                Ouvrir l’assistant
               </span>
             </Link>
 
@@ -350,7 +348,8 @@ function App() {
         <Route element={<AssistantPage />} path="/assistant" />
         <Route element={<AssistantPage />} path="/alerts" />
         <Route element={<AssistantPage />} path="/tasks" />
-        <Route element={<AdaptationsPage />} path="/adaptations" />
+        <Route element={<Navigate replace to="/assistant" />} path="/adaptations" />
+        <Route element={<AutismSupportPage />} path="/autisme" />
         <Route element={<Navigate replace to="/" />} path="*" />
       </Routes>
     </BrowserRouter>
