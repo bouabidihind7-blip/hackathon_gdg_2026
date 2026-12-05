@@ -125,3 +125,182 @@
     flex-direction: column;
   }
 }
+.autism-page {
+  font-family: var(--autism-font, Arial, sans-serif);
+  font-size: var(--autism-text-size, 16px);
+  line-height: var(--autism-line-height, 1.65);
+}
+
+.autism-page .adaptations-header {
+  padding: clamp(28px, 5vw, 58px);
+  border: 1px solid #d5edf5;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #eaf8fd 0%, #f7fcff 100%);
+  box-shadow: 0 18px 42px rgb(74 148 179 / 10%);
+}
+
+.autism-page .adaptations-header h1 {
+  color: #315f76;
+}
+
+.autism-page .adaptations-header p {
+  color: #52788e;
+}
+
+.autism-theme-warm .adaptations-main {
+  background: #fffaf2;
+}
+
+.autism-theme-warm .adaptations-header {
+  border-color: #d5edf5;
+  background: linear-gradient(135deg, #eaf8fd 0%, #f7fcff 100%);
+}
+
+.autism-theme-contrast .adaptations-main {
+  color: #111827;
+  background: #ffffff;
+}
+
+.autism-theme-contrast .adaptation-tool,
+.autism-theme-contrast .autism-preference-options > label {
+  border-color: #111827;
+}
+
+.autism-preference-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.autism-preference-form label,
+.autism-study-form {
+  display: grid;
+  gap: 7px;
+  color: #426d83;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.autism-preference-form select,
+.autism-study-form input {
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1px solid #cfe5ec;
+  border-radius: 10px;
+  color: #355a70;
+  background: #fbfdfe;
+  font: inherit;
+}
+
+.autism-study-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  margin-top: 20px;
+}
+
+.autism-study-form label {
+  grid-column: 1 / -1;
+}
+
+.autism-study-form input {
+  width: 100%;
+}
+
+.autism-resume-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-left: 3px solid #62b1c9;
+  color: #315f76;
+  background: #f1f9fb;
+}
+
+.autism-resume-note svg {
+  flex: 0 0 auto;
+  margin-top: 4px;
+}
+
+.autism-visual-plan {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.autism-visual-plan li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid #dceef5;
+  border-radius: 12px;
+  background: #fbfdfe;
+}
+
+.autism-visual-plan li.autism-plan-now {
+  border-color: #70bdd5;
+  background: #eaf8fd;
+}
+
+.autism-plan-status {
+  color: #367e9c;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.autism-visual-plan strong {
+  color: #315f76;
+}
+
+.autism-visual-plan button {
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid #9dd6e5;
+  border-radius: 9px;
+  color: #315f76;
+  background: #ffffff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.autism-plan-done strong {
+  color: #72909d;
+  text-decoration: line-through;
+}
+
+.autism-evidence-note {
+  display: block;
+  margin-top: 14px;
+  color: #708890;
+  font-size: 12px;
+}
+
+@media (max-width: 620px) {
+  .autism-preference-form,
+  .autism-study-form {
+    grid-template-columns: 1fr;
+  }
+
+  .autism-visual-plan li {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .autism-visual-plan button {
+    justify-self: start;
+  }
+
+  .autism-study-form label {
+    grid-column: auto;
+  }
+}
+

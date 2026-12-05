@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import json
 from typing import Annotated, Any, Sequence, TypedDict
 
 from dotenv import load_dotenv
@@ -42,7 +43,7 @@ ACCESSIBILITY_PROMPTS = {
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 tools = ALL_DRIVE_TOOLS
 llm = ChatGoogleGenerativeAI(
-    model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+    model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
     google_api_key=GOOGLE_API_KEY,
     max_retries=5,
     timeout=60,
@@ -73,9 +74,15 @@ def agent_node(state: AgentState) -> dict[str, Any]:
     if mode not in ACCESSIBILITY_PROMPTS:
         mode = "standard"
     profile = state.get("cognitive_profile", "Standard")
-    if profile not in COGNITIVE_PROFILES:
+    selected_profiles = [item.strip() for item in profile.split("+") if item.strip()]
+    if not selected_profiles or any(item not in COGNITIVE_PROFILES for item in selected_profiles):
         profile = "Standard"
-    prompt = SystemMessage(content=f"{BASE_PROMPT}\n\nProfil cognitif actif : {profile}.\nMode d'accessibilité ({mode}) : {ACCESSIBILITY_PROMPTS[mode]}")
+    else:
+        profile = " + ".join(selected_profiles)
+    prompt = SystemMessage(content=(
+        f"{BASE_PROMPT}\n\nModes cognitifs actifs : {profile}.\n"
+        f"Accessibility mode ({mode}): {ACCESSIBILITY_PROMPTS[mode]}"
+    ))
     return {"messages": [llm.invoke([prompt, *state.get("messages", [])])]}
 
 
@@ -125,6 +132,60 @@ def run_agent(query: str, cognitive_profile: str = "Standard") -> dict[str, Any]
         {"messages": [HumanMessage(content=query)], "cognitive_profile": cognitive_profile}
     )
     return format_agent_output(result["messages"])
+
+
+def generate_competency_assessment(context: dict[str, Any]) -> str:
+    """Generate a domain-specific competency quiz with accessible wording."""
+    if not GOOGLE_API_KEY:
+        raise RuntimeError("GOOGLE_API_KEY is not configured.")
+
+    mode_mapping = {
+        "Autisme": "Autisme / TSA",
+        "TDAH": "TDAH",
+        "Dyslexie": "Dyslexie",
+    }
+    modes = [mode_mapping.get(mode, mode) for mode in context.get("cognitive_profiles", [])]
+    modes = [mode for mode in modes if mode in COGNITIVE_PROFILES and mode != "Standard"]
+    mode_text = " + ".join(modes) if modes else "Standard"
+
+    system_prompt = f"""Tu es l'agent pédagogique FocusFlow. Génère une évaluation de compétences de départ,
+adaptée au domaine ou au métier fourni. Ce n'est pas un diagnostic médical. Évalue les connaissances
+et savoir-faire du domaine à partir du niveau d'expérience communiqué.
+
+Le contenu doit rester le même niveau de compétence quel que soit le mode, mais sa présentation
+doit suivre les modes actifs : {mode_text}.
+- Standard : formulations directes, équilibrées et sans surcharge.
+- Dyslexie : phrases et choix courts, vocabulaire courant, une seule idée par question, aucune double négation.
+- TDAH : une consigne concrète par question, énoncé très court, choix concis, aucune limite de temps.
+- Autisme / TSA : contexte explicite, critères précis, étapes logiques, aucune métaphore ni sous-entendu.
+Si plusieurs modes sont actifs, applique-les tous.
+
+Retourne uniquement un objet JSON valide, sans Markdown, de cette forme :
+{{"title":"...","introduction":"...","questions":[{{"competency":"...","prompt":"...","choices":["...","...","...","..."],"correct_index":0,"explanation":"..."}}]}}
+Crée exactement 5 questions. Chaque question a exactement 4 choix et une seule bonne réponse.
+correct_index est un index commençant à zéro (0, 1, 2 ou 3).
+Les questions doivent être concrètes, varier les compétences et correspondre au domaine ou métier ciblé.
+L'explication de la réponse doit enseigner quelque chose, pas seulement dire que c'est juste ou faux.
+Réponds en français."""
+
+    model = ChatGoogleGenerativeAI(
+        model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+        google_api_key=GOOGLE_API_KEY,
+        max_retries=2,
+        timeout=90,
+        response_mime_type="application/json",
+    )
+    result = model.invoke([
+        SystemMessage(content=system_prompt),
+        HumanMessage(content=json.dumps(context, ensure_ascii=False)),
+    ])
+    content = result.content
+    if isinstance(content, list):
+        content = "\n".join(
+            str(part.get("text", part)) if isinstance(part, dict) else str(part)
+            for part in content
+        )
+    return str(content)
 
 
 def print_stream(stream):

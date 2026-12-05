@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
 import {
   ArrowRight,
   BellRing,
@@ -8,7 +8,6 @@ import {
   Heart,
   LayoutDashboard,
   ListChecks,
-  ScanText,
   Settings2,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -29,6 +28,35 @@ interface ChecklistStep {
   completed: boolean
 }
 
+interface VisualStudyStep {
+  id: number
+  label: string
+  status: 'now' | 'next' | 'done'
+}
+
+interface ComfortSettings {
+  theme: 'calm' | 'warm' | 'contrast'
+  font: 'standard' | 'sans' | 'dyslexic'
+  textSize: 'normal' | 'large' | 'extra-large'
+  lineSpacing: 'normal' | 'spacious'
+}
+
+const defaultComfort: ComfortSettings = {
+  theme: 'calm',
+  font: 'standard',
+  textSize: 'normal',
+  lineSpacing: 'normal',
+}
+
+const getStored = <T,>(key: string, fallback: T): T => {
+  try {
+    const value = localStorage.getItem(key)
+    return value ? JSON.parse(value) as T : fallback
+  } catch {
+    return fallback
+  }
+}
+
 function AutismSupportPage() {
   const [task, setTask] = useState('')
   const [focusMinutes, setFocusMinutes] = useState(20)
@@ -38,6 +66,21 @@ function AutismSupportPage() {
   const [checklist, setChecklist] = useState<ChecklistStep[]>([])
   const [calmMode, setCalmMode] = useState(false)
   const [spaciousMode, setSpaciousMode] = useState(false)
+  const [comfort, setComfort] = useState<ComfortSettings>(() => getStored('mindix-autism-comfort', defaultComfort))
+  const [studyTopic, setStudyTopic] = useState(() => getStored('mindix-autism-topic', ''))
+  const [lastRoutine, setLastRoutine] = useState<RoutineStep[]>(() => getStored('mindix-autism-routine', []))
+  const [visualPlan, setVisualPlan] = useState<VisualStudyStep[]>(() => getStored('mindix-autism-visual-plan', []))
+  const [visualStep, setVisualStep] = useState('')
+
+  useEffect(() => {
+    localStorage.setItem('mindix-autism-comfort', JSON.stringify(comfort))
+  }, [comfort])
+
+  useEffect(() => {
+    localStorage.setItem('mindix-autism-topic', JSON.stringify(studyTopic))
+    localStorage.setItem('mindix-autism-routine', JSON.stringify(routine))
+    localStorage.setItem('mindix-autism-visual-plan', JSON.stringify(visualPlan))
+  }, [routine, studyTopic, visualPlan])
 
   const createRoutine = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -59,6 +102,8 @@ function AutismSupportPage() {
       duration: 2,
       completed: false,
     })
+    setStudyTopic(taskTitle)
+    setLastRoutine(nextRoutine)
     setRoutine(nextRoutine)
   }
 
@@ -77,6 +122,9 @@ function AutismSupportPage() {
     setRoutine((current) => current.map((step) => (
       step.id === stepId ? { ...step, completed: !step.completed } : step
     )))
+    setLastRoutine((current) => current.map((step) => (
+      step.id === stepId ? { ...step, completed: !step.completed } : step
+    )))
   }
 
   const toggleChecklistStep = (stepId: number) => {
@@ -85,11 +133,39 @@ function AutismSupportPage() {
     )))
   }
 
+  const addVisualStep = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const label = visualStep.trim()
+    if (!label) return
+    setVisualPlan((current) => [
+      ...current,
+      { id: Date.now(), label, status: current.length === 0 ? 'now' : 'next' },
+    ])
+    setVisualStep('')
+  }
+
+  const completeVisualStep = (stepId: number) => {
+    setVisualPlan((current) => {
+      const index = current.findIndex((step) => step.id === stepId)
+      if (index < 0) return current
+      return current.map((step, stepIndex) => ({
+        ...step,
+        status: stepIndex === index ? 'done' : stepIndex === index + 1 ? 'now' : step.status,
+      }))
+    })
+  }
+
   const completedRoutineSteps = routine.filter((step) => step.completed).length
   const currentStep = routine.find((step) => !step.completed)
+  const lastCompletedStep = lastRoutine.filter((step) => step.completed).at(-1)
+  const comfortStyle = {
+    '--autism-font': comfort.font === 'dyslexic' ? 'OpenDyslexic, Arial, sans-serif' : 'Arial, sans-serif',
+    '--autism-text-size': comfort.textSize === 'large' ? '18px' : comfort.textSize === 'extra-large' ? '20px' : '16px',
+    '--autism-line-height': comfort.lineSpacing === 'spacious' ? '2' : '1.65',
+  } as CSSProperties
 
   return (
-    <div className={`adaptations-shell autism-page${calmMode ? ' autism-page-calm' : ''}${spaciousMode ? ' autism-page-spacious' : ''}`}>
+    <div className={`adaptations-shell autism-page autism-theme-${comfort.theme}${calmMode ? ' autism-page-calm' : ''}${spaciousMode ? ' autism-page-spacious' : ''}`} style={comfortStyle}>
       <aside className="adaptations-sidebar">
         <Link aria-label="MINDIX, accueil" className="brand assistant-brand" to="/">
           <span className="brand-mark"><BrainCircuit aria-hidden="true" size={22} /></span>
@@ -100,7 +176,6 @@ function AutismSupportPage() {
           <Link to="/dashboard"><LayoutDashboard aria-hidden="true" size={18} /> Tableau de bord</Link>
           <Link to="/alerts"><BellRing aria-hidden="true" size={18} /> Alertes</Link>
           <Link to="/tasks"><Clock3 aria-hidden="true" size={18} /> Tâches</Link>
-          <Link to="/adaptations"><ScanText aria-hidden="true" size={18} /> Adaptations</Link>
           <Link className="is-active" to="/autisme"><Heart aria-hidden="true" size={18} /> Autisme & neurodiversité</Link>
         </nav>
         <BackButton className="assistant-back" />
@@ -108,9 +183,9 @@ function AutismSupportPage() {
 
       <main className="adaptations-main">
         <header className="adaptations-header">
-          <span className="section-eyebrow">APPRENTISSAGE À VOTRE RYTHME</span>
-          <h1>Un espace clair, à adapter à vos préférences.</h1>
-          <p>Choisissez les repères et les réglages qui vous aident. Vous pouvez les modifier ou les ignorer.</p>
+          <span className="section-eyebrow">ESPACE AUTISME</span>
+          <h1>Autisme</h1>
+          <p>Un espace prévisible et personnalisable pour apprendre à votre rythme.</p>
         </header>
 
         <section aria-labelledby="autism-preferences-title" className="adaptation-tool autism-preferences">
@@ -122,6 +197,12 @@ function AutismSupportPage() {
               <p>Ces options sont facultatives et ne modifient que cette page pendant votre visite.</p>
             </div>
           </div>
+          <form className="autism-preference-form" onSubmit={(event) => event.preventDefault()}>
+            <label><span>Couleurs</span><select value={comfort.theme} onChange={(event) => setComfort({ ...comfort, theme: event.currentTarget.value as ComfortSettings['theme'] })}><option value="calm">Bleu calme</option><option value="warm">Sable doux</option><option value="contrast">Contraste élevé</option></select></label>
+            <label><span>Police d’écriture</span><select value={comfort.font} onChange={(event) => setComfort({ ...comfort, font: event.currentTarget.value as ComfortSettings['font'] })}><option value="standard">Standard</option><option value="sans">Sans-serif</option><option value="dyslexic">OpenDyslexic</option></select></label>
+            <label><span>Taille du texte</span><select value={comfort.textSize} onChange={(event) => setComfort({ ...comfort, textSize: event.currentTarget.value as ComfortSettings['textSize'] })}><option value="normal">Normale</option><option value="large">Grande</option><option value="extra-large">Très grande</option></select></label>
+            <label><span>Espacement des lignes</span><select value={comfort.lineSpacing} onChange={(event) => setComfort({ ...comfort, lineSpacing: event.currentTarget.value as ComfortSettings['lineSpacing'] })}><option value="normal">Normal</option><option value="spacious">Aéré</option></select></label>
+          </form>
           <div className="autism-preference-options">
             <label>
               <input checked={calmMode} onChange={(event) => setCalmMode(event.currentTarget.checked)} type="checkbox" />
@@ -132,6 +213,33 @@ function AutismSupportPage() {
               <span><strong>Espacer davantage les éléments</strong><small>Ajouter de l’espace entre les cartes et les lignes de texte.</small></span>
             </label>
           </div>
+        </section>
+
+        <section aria-labelledby="autism-study-title" className="adaptation-tool autism-study-tool">
+          <div className="adaptation-tool-intro">
+            <span className="adaptation-tool-icon"><BrainCircuit aria-hidden="true" /></span>
+            <div><span className="adaptation-tool-kicker">REPRENDRE MON APPRENTISSAGE</span><h2 id="autism-study-title">Que voulez-vous étudier ?</h2><p>Votre dernière routine est enregistrée dans ce navigateur pour reprendre où vous vous êtes arrêté.</p></div>
+          </div>
+          <form className="autism-study-form" onSubmit={(event) => { event.preventDefault(); if (task.trim()) createRoutine(event as FormEvent<HTMLFormElement>) }}>
+            <label htmlFor="autism-study-topic">Sujet ou cours</label>
+            <input id="autism-study-topic" onChange={(event) => setTask(event.currentTarget.value)} placeholder="Ex. : les fractions" value={task} />
+            <button className="adaptation-primary-button" type="submit">Commencer une séance <ArrowRight aria-hidden="true" size={17} /></button>
+          </form>
+          {lastRoutine.length > 0 && <p className="autism-resume-note" aria-live="polite"><Check aria-hidden="true" size={16} /> Dernier sujet : <strong>{studyTopic}</strong>. {lastCompletedStep ? `Dernière étape terminée : ${lastCompletedStep.title}.` : 'Aucune étape terminée pour le moment.'}</p>}
+        </section>
+
+        <section aria-labelledby="autism-visual-plan-title" className="adaptation-tool autism-visual-plan-tool">
+          <div className="adaptation-tool-intro">
+            <span className="adaptation-tool-icon"><ListChecks aria-hidden="true" /></span>
+            <div><span className="adaptation-tool-kicker">SUPPORT VISUEL</span><h2 id="autism-visual-plan-title">Mon plan en trois repères</h2><p>Ajoutez vos étapes. Une seule étape est mise en avant à la fois : maintenant, ensuite, terminé.</p></div>
+          </div>
+          <form className="autism-study-form" onSubmit={addVisualStep}>
+            <label htmlFor="autism-visual-step">Ajouter une étape d’étude</label>
+            <input id="autism-visual-step" onChange={(event) => setVisualStep(event.currentTarget.value)} placeholder="Ex. : lire la page 4" value={visualStep} />
+            <button className="adaptation-primary-button" type="submit">Ajouter <ArrowRight aria-hidden="true" size={17} /></button>
+          </form>
+          {visualPlan.length > 0 && <ol className="autism-visual-plan" aria-live="polite">{visualPlan.map((step) => <li className={`autism-plan-${step.status}`} key={step.id}><span className="autism-plan-status">{step.status === 'now' ? 'Maintenant' : step.status === 'next' ? 'Ensuite' : 'Terminé'}</span><strong>{step.label}</strong>{step.status === 'now' && <button onClick={() => completeVisualStep(step.id)} type="button">Terminer cette étape</button>}</li>)}</ol>}
+          <small className="autism-evidence-note">Cette organisation visuelle est un outil d’étude personnalisable, pas un traitement médical.</small>
         </section>
 
         <section aria-labelledby="autism-routine-title" className="adaptation-tool">
